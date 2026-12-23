@@ -12,6 +12,7 @@ const APP_URL = `http://127.0.0.1:${APP_PORT}/`;
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const PRINT_WIDTHS = [1440, 768, 375];
 const SCROLL_WIDTHS = [320, 1024, 1179, 1180];
+const FORM_WIDTHS = [1440, 768, 375, 320];
 
 const sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
@@ -207,6 +208,31 @@ async function checkWidth(chrome, width, failures) {
     menu.filter((link) => !link.height || link.height >= 2 * link.size).forEach((link) => failures.add(`1180: link "${link.text}" escondido ou em duas linhas`));
 }
 
+/** Campo vazio, inválido e focado: o rótulo sobe e divide o vão acima do campo com o texto do erro. */
+async function checkFormLabels(chrome, width, failures) {
+    await openAt(chrome, width, 900);
+    await chrome.evaluate(`document.querySelector('form button').click()`);
+    const fields = await chrome.evaluate(`(async () => {
+        const fields = [];
+        for (const input of document.querySelectorAll('form :user-invalid')) {
+            input.focus();
+            const [label, error] = ['label', 'span'].map((tag) => input.parentElement.querySelector(tag));
+            await new Promise((resolve) => setTimeout(resolve, 50));
+            await Promise.all(label.getAnimations().map((animation) => animation.finished));
+            const [labelBox, errorBox] = [label, error].map((element) => element.getBoundingClientRect());
+            fields.push({
+                id: input.id,
+                floating: labelBox.bottom <= input.getBoundingClientRect().top,
+                visible: getComputedStyle(error).visibility === 'visible',
+                gap: Math.round(errorBox.left - labelBox.right),
+            });
+        }
+        return fields;
+    })()`);
+    if (fields.length !== 5) failures.add(`${width}: ${fields.length} campos inválidos no formulário vazio, esperado 5`);
+    fields.filter((field) => !field.floating || !field.visible || field.gap < 8).forEach((field) => failures.add(`${width}: rótulo e erro sem 8 px entre eles: ${JSON.stringify(field)}`));
+}
+
 async function checkForm(chrome, failures) {
     await openAt(chrome, 1440, 900);
     let requests = 0;
@@ -259,8 +285,11 @@ async function main() {
         chrome = await openChrome();
         watchPage(chrome, failures);
         await Promise.all(['Page.enable', 'Runtime.enable', 'Network.enable', 'Log.enable'].map((method) => chrome.send(method)));
+        // sem janela a página não tem foco e :focus nunca casa
+        await chrome.send('Emulation.setFocusEmulationEnabled', { enabled: true });
         for (const width of PRINT_WIDTHS) await printWidth(chrome, width, failures);
         for (const width of SCROLL_WIDTHS) await checkWidth(chrome, width, failures);
+        for (const width of FORM_WIDTHS) await checkFormLabels(chrome, width, failures);
         await checkForm(chrome, failures);
     } finally {
         await chrome?.close();
@@ -271,7 +300,7 @@ async function main() {
         process.exitCode = 1;
         return;
     }
-    console.log(`qa: ok. Prints em qa/saida (${PRINT_WIDTHS.join(', ')}); scrollWidth conferido também em ${SCROLL_WIDTHS.join(', ')}; formulário conferido vazio, inválido, enviando e enviado.`);
+    console.log(`qa: ok. Prints em qa/saida (${PRINT_WIDTHS.join(', ')}); scrollWidth conferido também em ${SCROLL_WIDTHS.join(', ')}; formulário conferido vazio, inválido, enviando e enviado; rótulo e erro sem sobreposição em ${FORM_WIDTHS.join(', ')}.`);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) await main();

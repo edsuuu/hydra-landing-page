@@ -100,7 +100,7 @@ export const FormsContactGroup = styled.div`
     span {
         position: absolute;
         top: -23px;
-        right: 28px;
+        right: 20px;
         color: var(--erro);
         font-size: 0.8125rem;
         visibility: hidden;

@@ -3,11 +3,11 @@ import Button from '../../Components/Button';
 import { FormContact, FormsContactGroup, FormMainContact, TitleFormContact, ButtonContainer } from './styled';
 
 const fields = [
-    { name: 'firstName', label: 'First Name', type: 'text', autoComplete: 'given-name', required: true, error: 'Enter your first name' },
-    { name: 'lastName', label: 'Last Name', type: 'text', autoComplete: 'family-name', required: true, error: 'Enter your last name' },
+    { name: 'firstName', label: 'First Name', type: 'text', autoComplete: 'given-name', required: true, error: 'Required' },
+    { name: 'lastName', label: 'Last Name', type: 'text', autoComplete: 'family-name', required: true, error: 'Required' },
     { name: 'email', label: 'E-Mail', type: 'email', autoComplete: 'email', required: true, error: 'Enter a valid e-mail' },
     { name: 'phone', label: 'Phone Number (optional)', type: 'tel', autoComplete: 'tel', required: false },
-    { name: 'subject', label: 'Subject', type: 'text', autoComplete: 'off', required: true, error: 'Enter a subject' },
+    { name: 'subject', label: 'Subject', type: 'text', autoComplete: 'off', required: true, error: 'Required' },
 ];
 
 const statusText = {
@@ -48,7 +48,7 @@ export default function Form() {
                 <FormsContactGroup>
                     <textarea id="message" name="message" placeholder=" " required readOnly={status === 'sending'} aria-describedby="message-error" />
                     <label htmlFor="message">Tell Us Something...</label>
-                    <span id="message-error">Enter your message</span>
+                    <span id="message-error">Required</span>
                 </FormsContactGroup>
                 <ButtonContainer>
                     <Button primary={false} text={status === 'sending' ? 'SENDING…' : 'SEND TO HYDRA'} disabled={status === 'sending'} />

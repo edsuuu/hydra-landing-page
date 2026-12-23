@@ -16,8 +16,8 @@ export const Controls = styled.div`
     gap: 0.5rem;
     padding-top: 0.5rem;
 
-    /* o Swiper trava setas e marcadores quando tudo cabe */
-    &:has(.swiper-button-lock) {
+    /* o Swiper trava os marcadores quando tudo cabe */
+    &:has(.swiper-pagination-lock) {
         display: none;
     }
 `;
@@ -37,16 +37,18 @@ export const Arrow = styled.button`
     cursor: pointer;
     transition:
         background-color var(--rapido),
-        color var(--rapido),
-        opacity var(--rapido);
+        border-color var(--rapido),
+        color var(--rapido);
 
-    &:hover:not(.swiper-button-disabled) {
+    &:hover:not([aria-disabled='true']) {
         background: var(--lilas-claro);
         color: var(--tinta-botao);
     }
 
-    &.swiper-button-disabled {
-        opacity: 0.4;
+    /* sem opacity, que apagaria também o anel de foco */
+    &[aria-disabled='true'] {
+        border-color: var(--lilas-apagado);
+        color: var(--lilas-apagado);
         cursor: default;
     }
 `;

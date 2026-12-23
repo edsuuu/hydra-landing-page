@@ -10,13 +10,29 @@ import { Container } from './styled';
 export default function HomePage() {
     return (
         <Container>
-            <Home />
-            <Introduction />
-            <WhyBuild />
-            <Technologies />
-            <HowWeBuild />
-            <Form />
-            <Footer />
+            <main>
+                <section id="home">
+                    <Home />
+                </section>
+                <section id="about">
+                    <Introduction />
+                </section>
+                <section id="why">
+                    <WhyBuild />
+                </section>
+                <section id="technologies">
+                    <Technologies />
+                </section>
+                <section id="how-to">
+                    <HowWeBuild />
+                </section>
+                <section id="join">
+                    <Form />
+                </section>
+            </main>
+            <footer>
+                <Footer />
+            </footer>
         </Container>
     );
 }

@@ -1,4 +1,5 @@
 import styled from 'styled-components';
+import pexels from '../../assets/pexels.png';
 
 export const Container = styled.div``;
 
@@ -6,9 +7,8 @@ export const Title = styled.div`
     width: 100%;
     font-family: 'MontSerrat', sans-serif;
     color: white;
-    //gambiarra do background
     background-color: #5c5c5c4e;
-    background-image: url('../../assets/pexels.png');
+    background-image: url(${pexels});
     background-position: center center;
     background-repeat: repeat-x;
     background-size: auto;

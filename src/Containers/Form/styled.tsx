@@ -1,137 +1,129 @@
 import styled from 'styled-components';
+import { media } from '../../styles/media';
 
 export const FormMainContact = styled.div`
-    margin: 3rem auto;
-    /* max-width: 1200px; */
-    width: 100%;
-    background: radial-gradient(circle, #3c3758, #211e2e);
-    padding: 4rem 5rem;
-    border-radius: 40px;
-
-    @media (max-width: 768px) {
-        padding: 4rem 2rem;
-
-    }
+    padding: clamp(2.5rem, 5vw, 4rem) clamp(1.25rem, 5.5vw, 5rem);
+    border-radius: var(--raio-painel);
+    background: radial-gradient(circle, var(--superficie-centro), var(--superficie-borda));
 `;
-export const TitleFormContact = styled.div`
-    padding: 10px;
-    margin-bottom: 20px;
-    color: white;
 
-    h1 {
-        font-size: 2.2rem;
+export const TitleFormContact = styled.div`
+    margin-bottom: 2.5rem;
+
+    h2 {
+        font-size: clamp(1.6rem, 1rem + 1.7vw, 2.2rem);
     }
 
     p {
+        margin-top: 0.25rem;
         font-size: 1.1rem;
+        line-height: 1.6;
     }
 `;
 
 export const FormContact = styled.form`
-    display: flex;
-    flex-direction: column;
-`;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem 20px;
 
-export const InputGroup = styled.div`
-    display: flex;
-    justify-content: space-between;
-    flex-direction: row;
-    gap: 20px;
+    /* assunto, mensagem e envio ocupam a linha toda */
+    > :nth-child(n + 5) {
+        grid-column: 1 / -1;
+    }
 
-    @media (max-width: 540px) {
-        flex-wrap: wrap;
-        gap: 0px;
+    ${media.mobile} {
+        grid-template-columns: minmax(0, 1fr);
     }
 `;
 
+/* o rótulo e o erro ficam no vão acima do campo: não precisam de fundo próprio sobre o degradê */
 export const FormsContactGroup = styled.div`
-    width: 100%;
     position: relative;
-    margin-bottom: 20px;
 
-    input {
-        font-size: 1.1rem;
-        display: flex;
-        flex: 1 1 100%;
+    input,
+    textarea {
+        display: block;
         width: 100%;
         height: 50px;
-        padding: 15px 20px;
+        padding: 0 25px;
+        border: 3px solid var(--texto);
+        border-radius: var(--raio-cartao);
         background: transparent;
-        color: white;
-        border: 3px solid #ffffff;
-        border-radius: 2rem;
-        box-sizing: border-box;
+        color: var(--texto);
+        font-size: 1.05rem;
+        transition:
+            background-color var(--rapido),
+            border-color var(--rapido);
 
-        &:focus {
-            outline: none;
-            ~ label {
-                top: -10px;
-                font-size: 13px;
-                background: #211e2e;
-            }
+        &:hover {
+            background: var(--realce);
         }
 
-        &:not(:placeholder-shown) ~ label {
-            top: -8px;
-            font-size: 13px;
-            background-color: #211e2e;
-
+        &:not(:placeholder-shown) {
+            border-color: var(--lilas-claro);
         }
-    }
 
-    label {
-        color: #ffffff;
-        font-size: 1rem;
-        position: absolute;
-        pointer-events: none;
-        left: 25px;
-        top: 15px;
-        padding: 0 5px;
-        border-radius: 5px;
-        transition: 0.2s ease all;
-        -moz-transition: 0.2s ease all;
-        -webkit-transition: 0.2s ease all;
+        &:autofill {
+            box-shadow: inset 0 0 0 100px var(--superficie-centro);
+            -webkit-text-fill-color: var(--texto);
+        }
+
+        &:user-invalid {
+            border-color: var(--erro);
+        }
     }
 
     textarea {
-        font-size: 1.05rem;
-        width: 100%;
-        display: flex;
-        flex: 1 1 100%;
         height: 270px;
-        padding: 20px;
-        background: transparent;
-        border: 4px solid #ffffff;
-        border-radius: 2rem;
-        box-sizing: border-box;
+        padding: 14px 25px;
+        line-height: 1.6;
         resize: none;
-        color: white;
+    }
 
-        &:focus {
-            outline: none;
-            ~ label {
-                top: -8px;
-                font-size: 13px;
-                background-color: #211e2e;
-            }
-        }
+    label {
+        position: absolute;
+        top: 15px;
+        left: 28px;
+        transform-origin: left top;
+        pointer-events: none;
+        transition:
+            translate var(--rapido),
+            scale var(--rapido);
+    }
 
-        &:not(:placeholder-shown) ~ label {
-            top: -8px;
-            font-size: 13px;
-            background-color: #211e2e;
-        }
+    :focus ~ label,
+    :not(:placeholder-shown) ~ label {
+        translate: 0 -38px;
+        scale: 0.8125;
+    }
+
+    span {
+        position: absolute;
+        top: -23px;
+        right: 28px;
+        color: var(--erro);
+        font-size: 0.8125rem;
+        visibility: hidden;
+    }
+
+    :user-invalid ~ span {
+        visibility: visible;
     }
 `;
 
-export const MensageAndButton = styled.div`
+export const ButtonContainer = styled.div`
     display: flex;
     flex-direction: column;
-    gap: 5px;
-`;
+    align-items: center;
+    gap: 1rem;
 
-export const ButtonContainer = styled.div`
-    width: 100%;
-    display: flex;
-    justify-content: center;
+    button {
+        width: 220px;
+    }
+
+    p {
+        min-height: 1.6em;
+        line-height: 1.6;
+        text-align: center;
+    }
 `;

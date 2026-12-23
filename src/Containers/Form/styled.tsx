@@ -1,5 +1,19 @@
-import styled from 'styled-components';
+import styled, { keyframes } from 'styled-components';
+import { gradientBorder } from '../../styles/gradientBorder';
 import { media } from '../../styles/media';
+
+const spin = keyframes`
+    to {
+        rotate: 1turn;
+    }
+`;
+
+const pop = keyframes`
+    from {
+        opacity: 0;
+        scale: 0.6;
+    }
+`;
 
 export const FormMainContact = styled.div`
     padding: clamp(2.5rem, 5vw, 4rem) clamp(1.25rem, 5.5vw, 5rem);
@@ -39,6 +53,16 @@ export const FormContact = styled.form`
 /* o rótulo e o erro ficam no vão acima do campo: não precisam de fundo próprio sobre o degradê */
 export const FormsContactGroup = styled.div`
     position: relative;
+    border-radius: var(--raio-cartao);
+
+    &::after {
+        --anel: 3px;
+        ${gradientBorder}
+    }
+
+    &:focus-within:not(:has(:user-invalid))::after {
+        opacity: 1;
+    }
 
     input,
     textarea {
@@ -53,10 +77,15 @@ export const FormsContactGroup = styled.div`
         font-size: 1.05rem;
         transition:
             background-color var(--rapido),
-            border-color var(--rapido);
+            border-color var(--rapido),
+            box-shadow var(--calmo);
 
         &:hover {
             background: var(--realce);
+        }
+
+        &:focus {
+            box-shadow: 0 0 26px rgb(var(--luz-violeta) / 0.7);
         }
 
         &:not(:placeholder-shown) {
@@ -122,8 +151,33 @@ export const ButtonContainer = styled.div`
     }
 
     p {
-        min-height: 1.6em;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 0.75rem;
+        min-height: 3.2rem;
+        padding: 0.8rem 1.5rem;
+        border-radius: var(--raio-cartao);
         line-height: 1.6;
         text-align: center;
+    }
+
+    [data-status='sent'] {
+        background: linear-gradient(100deg, rgb(var(--luz-lilas) / 0.45), rgb(var(--luz-violeta) / 0.45));
+        animation: surgir var(--entrada);
+    }
+
+    svg {
+        flex-shrink: 0;
+        color: var(--lilas-claro);
+        font-size: 1.5rem;
+    }
+
+    [data-status='sending'] svg {
+        animation: ${spin} 900ms linear infinite;
+    }
+
+    [data-status='sent'] svg {
+        animation: ${pop} 500ms cubic-bezier(0.34, 1.4, 0.64, 1) 200ms backwards;
     }
 `;

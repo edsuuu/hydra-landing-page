@@ -1,4 +1,5 @@
 import { FormEvent, useState } from 'react';
+import { FiCheckCircle, FiLoader } from 'react-icons/fi';
 import Button from '../../Components/Button';
 import { FormContact, FormsContactGroup, FormMainContact, TitleFormContact, ButtonContainer } from './styled';
 
@@ -32,7 +33,7 @@ export default function Form() {
     };
 
     return (
-        <FormMainContact>
+        <FormMainContact data-cena data-entra>
             <TitleFormContact>
                 <h2>JOIN HYDRA</h2>
                 <p>Let’s Build Your VR Experience</p>
@@ -52,7 +53,11 @@ export default function Form() {
                 </FormsContactGroup>
                 <ButtonContainer>
                     <Button primary={false} text={status === 'sending' ? 'SENDING…' : 'SEND TO HYDRA'} disabled={status === 'sending'} />
-                    <p role="status">{statusText[status]}</p>
+                    <p role="status" data-status={status}>
+                        {status === 'sending' && <FiLoader aria-hidden />}
+                        {status === 'sent' && <FiCheckCircle aria-hidden />}
+                        {statusText[status]}
+                    </p>
                 </ButtonContainer>
             </FormContact>
         </FormMainContact>

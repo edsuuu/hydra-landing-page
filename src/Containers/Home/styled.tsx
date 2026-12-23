@@ -97,7 +97,7 @@ export const IntroductionContactHome = styled.div`
     }
 
     ${media.tablet} {
-        margin-top: 1rem;
+        margin-top: 2rem;
         border-radius: 3rem;
     }
 `;

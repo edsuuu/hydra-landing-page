@@ -4,7 +4,7 @@ import CoverImage from '../../Components/CoverImage';
 import TitleHome from '../../Components/TitleHome';
 import Button from '../../Components/Button';
 import Carousel from '../../Components/Carousel';
-import imgHomePage from '../../assets/vr-img-1.png';
+import imgHomePage from '../../assets/vr-img-1.webp';
 import location from '../../assets/location.svg';
 import phoneCall from '../../assets/phone.svg';
 import emailImg from '../../assets/mail.svg';

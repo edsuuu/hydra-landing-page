@@ -9,19 +9,23 @@ import CoverImage from '../../Components/CoverImage';
 const empress: CoverProps[] = [
     {
         url: unreal,
-        alt: 'UNREAL',
+        alt: 'Unreal Engine',
+        width: 174,
     },
     {
         url: unity,
-        alt: 'UNITY',
+        alt: 'Unity',
+        width: 252,
     },
     {
         url: oculus,
-        alt: 'OCULUS',
+        alt: 'Oculus',
+        width: 258,
     },
     {
         url: vive,
-        alt: 'VIVE',
+        alt: 'Vive',
+        width: 246,
     },
 ];
 
@@ -29,14 +33,12 @@ export default function Technologies() {
     return (
         <Container>
             <Title>
-                <h1>TECHNOLOGIES & HARDWARE</h1>
+                <h2>TECHNOLOGIES & HARDWARE</h2>
                 <p>USED BY HYDRA VR</p>
             </Title>
             <Card>
-                {empress.map((item, index) => (
-                    <div key={index}>
-                        <CoverImage url={item.url} alt={item.alt} />
-                    </div>
+                {empress.map((item) => (
+                    <CoverImage key={item.alt} {...item} height={160} loading="lazy" />
                 ))}
             </Card>
         </Container>

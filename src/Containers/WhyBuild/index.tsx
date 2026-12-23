@@ -7,39 +7,38 @@ import arrowLong from '../../assets/arrow-from-right-long.png';
 import TitleComponent from '../../Components/TitleComponent';
 import { TitleProps, LineObjProps } from '../../utils/interfaces';
 import CardBuildComponent from '../../Components/CardBuildComponent';
-// import Button from '../../Components/Button';
 import lineHorizont from '../../assets/line-horizont-card.png';
 import Carousel from '../../Components/Carousel';
 
 const lineObj: LineObjProps[] = [
     {
         url: lineHorizont,
-        alt: 'lineHorizont',
+        alt: '',
     },
 ];
 
 const card = [
     {
         image: simulation,
-        imageAlt: 'SIMULATION',
+        imageAlt: 'Man playing with a headset and controllers',
         name: 'SIMULATION',
         paragraph: 'Vitae sapien pellentesque habitant morbi nunc. Viverra aliquet  porttitor rhoncus libero justo laoreet sit amet vitae.',
     },
     {
         image: education,
-        imageAlt: 'EDUCATION',
+        imageAlt: 'Smiling person wearing a headset',
         name: 'EDUCATION',
         paragraph: 'Vitae sapien pellentesque habitant morbi nunc. Viverra aliquet  porttitor rhoncus libero justo laoreet sit amet vitae.',
     },
     {
         image: selfCare,
-        imageAlt: 'SELF-CARE',
+        imageAlt: 'Woman meditating with a headset on',
         name: 'SELF-CARE',
         paragraph: 'Vitae sapien pellentesque habitant morbi nunc. Viverra aliquet  porttitor rhoncus libero justo laoreet sit amet vitae.',
     },
     {
         image: outdoor,
-        imageAlt: 'OUTDOOR',
+        imageAlt: 'Man exploring with a headset on',
         name: 'OUTDOOR',
         paragraph: 'Vitae sapien pellentesque habitant morbi nunc. Viverra aliquet  porttitor rhoncus libero justo laoreet sit amet vitae.',
     },
@@ -62,7 +61,7 @@ export default function WhyBuild() {
     return (
         <Container>
             <TitleComponent title={title.title} subTitle={title.subTitle} paragraph={title.paragraph} imgArrow={title.imgArrow} />
-            <Carousel perView={[1, 2, 4]}>
+            <Carousel perView={[1, 2, 4]} gap={20}>
                 {card.map((item) => (
                     <CardBuildComponent key={item.name} title={item.name} image={item.image} imageAlt={item.imageAlt} url2={line.url} alt2={line.alt} paragraph={item.paragraph} />
                 ))}

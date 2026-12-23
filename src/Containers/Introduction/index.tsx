@@ -1,6 +1,6 @@
-import { Container, IntroductionAbout, AboutTitle } from './styled';
+import { Container, IntroductionAbout, AboutText } from './styled';
 import arrowLong from '../../assets/arrow-from-right-long.png';
-import vrImg2 from '../../assets/vr-img-2.png';
+import vrImg2 from '../../assets/vr-img-2.webp';
 import Button from '../../Components/Button';
 import TitleComponent from '../../Components/TitleComponent';
 import CoverImage from '../../Components/CoverImage';
@@ -19,8 +19,11 @@ const titleObj: TitleProps[] = [
 
 const imageObj: CoverProps[] = [
     {
-        alt: 'vrImg2',
+        alt: 'Person wearing a virtual reality headset under red light',
         url: vrImg2,
+        width: 532,
+        height: 562,
+        loading: 'lazy',
     },
 ];
 
@@ -42,15 +45,11 @@ export default function Introduction() {
         <Container>
             <TitleComponent title={title.title} subTitle={title.subTitle} imgArrow={title.imgArrow} paragraph={title.paragraph} />
             <IntroductionAbout>
-                <div>
-                    <CoverImage url={image.url} alt={image.alt} />
-                </div>
-                <AboutTitle>
+                <CoverImage {...image} />
+                <AboutText>
                     <AboutComponent title={about.title} subTitle={about.subTitle} paragraph={about.paragraph} />
-                    <div>
-                        <Button primary={false} text="LET'S GET IN TOUCH" />
-                    </div>
-                </AboutTitle>
+                    <Button primary={false} text="LET'S GET IN TOUCH" href="#contact" />
+                </AboutText>
             </IntroductionAbout>
         </Container>
     );

@@ -1,49 +1,44 @@
 import styled from 'styled-components';
-import pexels from '../../assets/pexels.png';
+import pexels from '../../assets/pexels.webp';
+import { media } from '../../styles/media';
 
 export const Container = styled.div``;
 
 export const Title = styled.div`
-    width: 100%;
-    font-family: 'MontSerrat', sans-serif;
-    color: white;
-    background-color: #5c5c5c4e;
-    background-image: url(${pexels});
-    background-position: center center;
-    background-repeat: repeat-x;
-    background-size: auto;
-    object-fit: cover;
-    /* padding: 6rem 8rem; */
-    height: 100%;
-    min-height: 300px;
-    border-radius: 10rem;
-    text-align: center;
     display: flex;
-    justify-content: center;
     flex-direction: column;
+    justify-content: center;
     align-items: center;
+    gap: 0.5rem;
+    min-height: 300px;
+    padding: 2rem;
+    border-radius: 10rem;
+    background: url(${pexels}) 30% top / cover no-repeat;
+    text-align: center;
 
-    @media (max-width: 768px) {
-        border-radius: 3rem;
+    h2 {
+        font-size: clamp(1.4rem, 1rem + 1.7vw, 2.2rem);
+    }
 
+    ${media.tablet} {
         min-height: 200px;
-
-        font-size: 70%;
+        border-radius: 3rem;
     }
 `;
 
 export const Card = styled.div`
-    margin-top: 4rem;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
-    gap: 10px;
+    grid-template-columns: repeat(4, 1fr);
+    justify-items: center;
+    gap: 1.5rem 10px;
+    margin-top: 3rem;
 
-    div {
-        display: flex;
-        justify-content: center;
-        align-items: center;
+    img {
+        width: auto;
+        height: clamp(84px, 12.2vw, 160px);
     }
 
-    div:nth-child(1) {
+    ${media.mobile} {
+        grid-template-columns: repeat(2, 1fr);
     }
 `;

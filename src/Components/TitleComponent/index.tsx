@@ -1,22 +1,18 @@
 import React from 'react';
-import { Container, SectionOne, SectionTwo } from './styled';
+import { Container, SubTitle } from './styled';
 import { TitleProps } from '../../utils/interfaces';
 
 const TitleComponent: React.FC<TitleProps> = ({ title, subTitle, imgArrow, paragraph }) => {
     return (
         <Container>
-            <SectionOne>
-                <div>
-                    <h1>{title}</h1>
-                </div>
-                <div>
+            <div>
+                <h2>{title}</h2>
+                <SubTitle>
                     <p>{subTitle}</p>
-                    <img className="imgArrow" src={imgArrow} alt={title} />
-                </div>
-            </SectionOne>
-            <SectionTwo className='titleComponent-paragraph'>
-                <p>{paragraph}</p>
-            </SectionTwo>
+                    <img src={imgArrow} alt="" width={835} height={153} loading="lazy" />
+                </SubTitle>
+            </div>
+            <p>{paragraph}</p>
         </Container>
     );
 };

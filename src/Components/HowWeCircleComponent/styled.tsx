@@ -2,46 +2,32 @@ import styled from 'styled-components';
 
 export const Container = styled.div`
     display: flex;
-    justify-content: center;
     flex-direction: column;
     align-items: center;
+    gap: 2rem;
 `;
 
 export const TitleNumber = styled.div`
-    margin-top: 2rem;
     display: flex;
     justify-content: center;
-    flex-direction: column;
     align-items: center;
+    width: 182px;
+    height: 182px;
+    border: 1rem solid var(--moldura-forte);
     border-radius: 50%;
-    border: 1rem solid #0000005e;
-    font-size: 2.5rem;
-
-    div:nth-child(1) {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        color: #343045;
-        background: linear-gradient(to right, #8176af, #c0b7e8);
-        width: 150px;
-        height: 150px;
-        border-radius: 50%;
-    }
+    background: linear-gradient(to right, var(--lilas-escuro), var(--lilas-claro)) padding-box;
+    color: var(--fundo);
+    font-size: 5rem;
+    font-weight: bold;
 `;
+
 export const SubText = styled.div`
-    width: 100%;
     display: flex;
-    flex-direction: row;
     justify-content: center;
-    padding: 2rem 0;
     gap: 1rem;
-    div:nth-child(1) {
-        img {
-            width: 30px;
-        }
-    }
-    div:nth-child(2) {
-        color: white;
+    padding-bottom: 1rem;
+
+    h3 {
         font-size: 1.4rem;
     }
 `;

@@ -12,4 +12,12 @@ export const Container = styled.div`
         flex-direction: column;
         min-width: 0;
     }
+
+    main {
+        gap: var(--secao-y);
+    }
+
+    footer {
+        margin-top: var(--secao-y);
+    }
 `;

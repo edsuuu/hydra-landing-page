@@ -7,10 +7,11 @@ import { Arrow, Bullets, Controls, Root } from './styled';
 interface CarouselProps {
     /** slides por vez em celular, tablet e computador */
     perView: [number, number, number];
+    gap?: number;
     children: ReactNode;
 }
 
-export default function Carousel({ perView: [mobile, tablet, desktop], children }: CarouselProps) {
+export default function Carousel({ perView: [mobile, tablet, desktop], gap, children }: CarouselProps) {
     const [previousButton, setPreviousButton] = useState<HTMLButtonElement | null>(null);
     const [nextButton, setNextButton] = useState<HTMLButtonElement | null>(null);
     const [bullets, setBullets] = useState<HTMLDivElement | null>(null);
@@ -20,6 +21,7 @@ export default function Carousel({ perView: [mobile, tablet, desktop], children 
             {/* ponytail: o teclado do Swiper escuta o document, então dois carrosséis visíveis andam juntos; se incomodar, tratar as setas só com foco dentro do Carousel */}
             <Swiper
                 modules={[A11y, Keyboard, Navigation, Pagination]}
+                spaceBetween={gap}
                 breakpoints={{ 0: { slidesPerView: mobile }, 768: { slidesPerView: tablet }, 1180: { slidesPerView: desktop } }}
                 navigation={{ prevEl: previousButton, nextEl: nextButton }}
                 pagination={{ el: bullets, clickable: true }}

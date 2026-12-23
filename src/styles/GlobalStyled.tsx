@@ -21,6 +21,8 @@ export const GlobalStyle = createGlobalStyle`
     --texto: #ffffff;
     --tinta-botao: #14111d;
     --moldura: #0000002d;
+    --moldura-forte: #0000005e;
+    --realce: #ffffff14;
     --linha: #bfb6e754;
     --erro: #ffb4ab;
     --foco: 3px solid var(--lilas-claro);

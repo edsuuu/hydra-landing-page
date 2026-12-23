@@ -1,30 +1,52 @@
-# React + TypeScript + Vite
+# Hydra VR
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Landing page de uma empresa fictícia de realidade virtual. Página única em React, TypeScript, Vite e styled-components, com layout para computador, tablet e celular.
 
-Currently, two official plugins are available:
+![Topo da página](hydra-page.png)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+[English version](README.en.md)
 
-## Expanding the ESLint configuration
+## Rodar
 
-If you are developing a production application, we recommend updating the configuration to enable type aware lint rules:
+Testado com Node 24.
 
-- Configure the top-level `parserOptions` property like this:
-
-```js
-export default {
-  // other rules...
-  parserOptions: {
-    ecmaVersion: 'latest',
-    sourceType: 'module',
-    project: ['./tsconfig.json', './tsconfig.node.json'],
-    tsconfigRootDir: __dirname,
-  },
-}
+```sh
+npm ci
+npm run dev      # desenvolvimento
+npm run build    # gera dist/
+npm run preview  # serve dist/
+npm run lint
 ```
 
-- Replace `plugin:@typescript-eslint/recommended` to `plugin:@typescript-eslint/recommended-type-checked` or `plugin:@typescript-eslint/strict-type-checked`
-- Optionally add `plugin:@typescript-eslint/stylistic-type-checked`
-- Install [eslint-plugin-react](https://github.com/jsx-eslint/eslint-plugin-react) and add `plugin:react/recommended` & `plugin:react/jsx-runtime` to the `extends` list
+## Conferir
+
+```sh
+npm run build
+npm run qa
+```
+
+O `qa` abre o Chrome sem janela, em `127.0.0.1` nas portas 4510 e 4511, e grava prints da página inteira em `qa/saida` (1440, 768 e 375 px). Ele falha com rolagem horizontal, imagem ou fonte que não carrega, erro no console, pedido para fora da máquina, seção apagada ou formulário fora do esperado.
+
+O Chrome é procurado no caminho padrão do macOS. Em outro sistema, informe o executável:
+
+```sh
+CHROME=/caminho/do/chrome npm run qa
+```
+
+## Onde mexer
+
+- Cores, espaços e movimento: `src/styles/GlobalStyled.tsx`.
+- Pontos de quebra: `src/styles/media.ts`. Os `breakpoints` de `src/Components/Carousel` usam os mesmos valores.
+- Seções: `src/Containers`.
+
+## Limites conhecidos
+
+- O formulário valida os campos, mas o envio é simulado: nada sai do navegador e o aviso diz isso.
+- F.A.Q, Sitemap, Conditions, Licenses e os ícones de redes sociais ainda não têm destino.
+- A imagem de referência (`hydra-page.png`) mostra só o topo. As outras seções seguem as mesmas cores e formas.
+- As fotos originais são pequenas e ficam menos nítidas em telas de alta densidade.
+- Conferido somente no Chrome. A entrada das seções ao rolar e o destaque de campo inválido dependem de suporte do navegador; sem ele, o conteúdo aparece parado e a validação nativa continua.
+
+## Licença da fonte
+
+Montserrat, SIL Open Font License 1.1: `src/assets/fonts/OFL.txt`.

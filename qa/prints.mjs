@@ -1,0 +1,227 @@
+import { spawn } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const OUT = join(ROOT, 'qa/saida');
+const APP_PORT = 4510;
+const CDP_PORT = 4511;
+const APP_URL = `http://127.0.0.1:${APP_PORT}/`;
+const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const PRINT_WIDTHS = [1440, 768, 375];
+const SCROLL_WIDTHS = [320, 1024, 1179, 1180];
+
+const sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
+
+async function assertPortFree(port) {
+    await new Promise((resolve, reject) => {
+        const server = createServer();
+        server.once('error', () => reject(new Error(`porta ${port} ocupada`)));
+        server.listen(port, '127.0.0.1', () => server.close(resolve));
+    });
+}
+
+async function waitFor(description, check) {
+    for (let attempt = 0; attempt < 100; attempt++) {
+        const result = await check().catch(() => null);
+        if (result) return result;
+        await sleep(100);
+    }
+    throw new Error(`tempo esgotado esperando ${description}`);
+}
+
+function stop(child) {
+    if (child.exitCode !== null || child.signalCode !== null) return Promise.resolve();
+    return new Promise((resolve) => {
+        child.once('exit', resolve);
+        child.kill();
+    });
+}
+
+/** Chrome sem janela com perfil temporário próprio. Chame close() no finally. */
+export async function openChrome(port = CDP_PORT) {
+    await assertPortFree(port);
+    const profile = mkdtempSync('/tmp/hydra-landing-page-');
+    const chrome = spawn(
+        CHROME,
+        ['--headless=new', '--disable-gpu', '--no-first-run', '--hide-scrollbars', `--remote-debugging-port=${port}`, '--remote-debugging-address=127.0.0.1', `--user-data-dir=${profile}`, 'about:blank'],
+        { stdio: 'ignore' },
+    );
+    let spawnError;
+    chrome.on('error', (error) => (spawnError = error));
+    const close = async () => {
+        if (!spawnError) await stop(chrome);
+        rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    };
+    try {
+        const page = await waitFor('o Chrome', async () => {
+            if (spawnError) return { spawnError };
+            const targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
+            return targets.find((target) => target.type === 'page');
+        });
+        if (page.spawnError) throw new Error(`Chrome não abriu (${CHROME}): ${page.spawnError.message}`);
+        const socket = new WebSocket(page.webSocketDebuggerUrl);
+        await new Promise((resolve, reject) => {
+            socket.onopen = resolve;
+            socket.onerror = () => reject(new Error('CDP não conectou'));
+        });
+        const pending = new Map();
+        const listeners = [];
+        let lastId = 0;
+        socket.onmessage = (event) => {
+            const message = JSON.parse(event.data);
+            if (!message.id) return listeners.forEach((listener) => listener(message.method, message.params));
+            pending.get(message.id)?.(message);
+            pending.delete(message.id);
+        };
+        const send = (method, params = {}) =>
+            new Promise((resolve, reject) => {
+                const id = ++lastId;
+                const timer = setTimeout(() => reject(new Error(`CDP sem resposta: ${method}`)), 30000);
+                pending.set(id, ({ result, error }) => {
+                    clearTimeout(timer);
+                    if (error) return reject(new Error(`CDP ${method}: ${error.message}`));
+                    resolve(result);
+                });
+                socket.send(JSON.stringify({ id, method, params }));
+            });
+        const evaluate = async (expression) => {
+            const { result, exceptionDetails } = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+            if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
+            return result.value;
+        };
+        return {
+            send,
+            evaluate,
+            on: (listener) => listeners.push(listener),
+            close: async () => {
+                socket.close();
+                await close();
+            },
+        };
+    } catch (error) {
+        await close();
+        throw error;
+    }
+}
+
+export async function startPreview() {
+    await assertPortFree(APP_PORT);
+    const server = spawn(process.execPath, [join(ROOT, 'node_modules/vite/bin/vite.js'), 'preview', '--host', '127.0.0.1', '--port', String(APP_PORT), '--strictPort'], { cwd: ROOT, stdio: 'ignore' });
+    try {
+        await waitFor('o vite preview (rodou npm run build?)', async () => (await fetch(APP_URL)).ok);
+    } catch (error) {
+        await stop(server);
+        throw error;
+    }
+    return { url: APP_URL, close: () => stop(server) };
+}
+
+function watchPage(chrome, failures) {
+    const requests = new Map();
+    chrome.on((method, params) => {
+        if (method === 'Network.requestWillBeSent') {
+            const { url } = params.request;
+            requests.set(params.requestId, url);
+            if (!url.startsWith(APP_URL) && !url.startsWith('data:')) failures.add(`pedido para fora de 127.0.0.1: ${url}`);
+        }
+        if (method === 'Network.loadingFailed' && !params.canceled) failures.add(`pedido falhou: ${requests.get(params.requestId)} (${params.errorText})`);
+        if (method === 'Network.responseReceived') {
+            const { url, status, mimeType } = params.response;
+            if (status >= 400) failures.add(`pedido com status ${status}: ${url}`);
+            // o vite preview responde index.html com 200 para arquivo que não existe
+            if (['Image', 'Font'].includes(params.type) && mimeType === 'text/html') failures.add(`arquivo não existe: ${url}`);
+        }
+        if (method === 'Runtime.consoleAPICalled' && params.type === 'error') failures.add(`erro no console: ${params.args.map((arg) => arg.value ?? arg.description).join(' ')}`);
+        if (method === 'Runtime.exceptionThrown') failures.add(`exceção: ${params.exceptionDetails.exception?.description ?? params.exceptionDetails.text}`);
+        if (method === 'Log.entryAdded' && params.entry.level === 'error') failures.add(`erro no console: ${params.entry.text} ${params.entry.url ?? ''}`);
+    });
+}
+
+async function openAt(chrome, width, height) {
+    await chrome.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 768 });
+    await chrome.send('Page.navigate', { url: 'about:blank' });
+    await chrome.send('Page.navigate', { url: APP_URL });
+    await waitFor('a página', () => chrome.evaluate(`location.href.startsWith('${APP_URL}') && document.readyState === 'complete' && !!document.querySelector('#root > *')`));
+    await chrome.evaluate('document.fonts.ready.then(() => new Promise((resolve) => setTimeout(resolve, 500)))');
+}
+
+async function checkScrollWidth(chrome, width, failures) {
+    const scrollWidth = await chrome.evaluate('document.documentElement.scrollWidth');
+    if (scrollWidth !== width) failures.add(`${width}: rolagem horizontal (scrollWidth ${scrollWidth})`);
+}
+
+const FADED = (selector) => `[...document.querySelectorAll('${selector}')]
+    .filter((element) => getComputedStyle(element).opacity !== '1')
+    .map((element) => (element.id || element.tagName.toLowerCase()) + ' com opacidade ' + getComputedStyle(element).opacity)`;
+
+async function checkOpacity(chrome, label, selector, failures) {
+    let faded = [];
+    await waitFor('opacidade 1', async () => (faded = await chrome.evaluate(FADED(selector))).length === 0).catch(() => {});
+    faded.forEach((element) => failures.add(`${label}: ${element}`));
+}
+
+async function printWidth(chrome, width, failures) {
+    await openAt(chrome, width, 900);
+    await checkScrollWidth(chrome, width, failures);
+    const structure = await chrome.evaluate(`({ sections: document.querySelectorAll('section').length, footer: !!document.querySelector('footer') })`);
+    if (!structure.sections || !structure.footer) failures.add(`${width}: a página não tem <section> ou <footer>`);
+    await chrome.evaluate(`window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })`);
+    await sleep(500);
+    await checkOpacity(chrome, `${width} no fim da rolagem`, 'main > section:last-of-type, footer', failures);
+
+    const height = await chrome.evaluate('document.documentElement.scrollHeight');
+    await chrome.evaluate(`window.scrollTo({ top: 0, behavior: 'instant' })`);
+    await chrome.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 768 });
+    let missing = [];
+    await waitFor('as imagens', async () => {
+        missing = await chrome.evaluate(`[...document.images].filter((image) => !image.complete || !image.naturalWidth).map((image) => image.currentSrc || image.src)`);
+        return missing.length === 0;
+    }).catch(() => {});
+    missing.forEach((source) => failures.add(`${width}: imagem não carregou: ${source}`));
+    await checkOpacity(chrome, width, 'section, footer', failures);
+    const hasFont = await chrome.evaluate(`[...document.fonts].some((font) => font.family.includes('Montserrat') && font.status === 'loaded')`);
+    if (!hasFont) failures.add(`${width}: fonte Montserrat não carregou`);
+    await sleep(500);
+
+    const bodyHeight = await chrome.evaluate('Math.ceil(document.body.getBoundingClientRect().height)');
+    const { data } = await chrome.send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width, height: bodyHeight, scale: 1 } });
+    writeFileSync(join(OUT, `${width}.png`), Buffer.from(data, 'base64'));
+}
+
+async function checkWidth(chrome, width, failures) {
+    await openAt(chrome, width, 900);
+    await checkScrollWidth(chrome, width, failures);
+    if (width !== 1180) return;
+    const menu = await chrome.evaluate(`[...document.querySelectorAll('header nav a')].map((link) => ({ text: link.textContent, height: link.offsetHeight, size: parseFloat(getComputedStyle(link).fontSize) }))`);
+    if (menu.length !== 4) failures.add(`1180: o menu tem ${menu.length} links, esperado 4`);
+    menu.filter((link) => !link.height || link.height >= 2 * link.size).forEach((link) => failures.add(`1180: link "${link.text}" escondido ou em duas linhas`));
+}
+
+async function main() {
+    const failures = new Set();
+    mkdirSync(OUT, { recursive: true });
+    let preview;
+    let chrome;
+    try {
+        preview = await startPreview();
+        chrome = await openChrome();
+        watchPage(chrome, failures);
+        await Promise.all(['Page.enable', 'Runtime.enable', 'Network.enable', 'Log.enable'].map((method) => chrome.send(method)));
+        for (const width of PRINT_WIDTHS) await printWidth(chrome, width, failures);
+        for (const width of SCROLL_WIDTHS) await checkWidth(chrome, width, failures);
+    } finally {
+        await chrome?.close();
+        await preview?.close();
+    }
+    if (failures.size) {
+        console.error(`qa: ${failures.size} falha(s)\n- ${[...failures].join('\n- ')}`);
+        process.exitCode = 1;
+        return;
+    }
+    console.log(`qa: ok. Prints em qa/saida (${PRINT_WIDTHS.join(', ')}); scrollWidth conferido também em ${SCROLL_WIDTHS.join(', ')}.`);
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) await main();

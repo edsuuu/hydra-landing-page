@@ -1,5 +1,20 @@
-import styled from 'styled-components';
+import styled, { keyframes } from 'styled-components';
 import { media } from '../../styles/media';
+
+const turn = keyframes`
+    from {
+        opacity: 0;
+        rotate: -120deg;
+        scale: 0.7;
+    }
+`;
+
+const rise = keyframes`
+    from {
+        opacity: 0;
+        translate: 0 60%;
+    }
+`;
 
 /* 13px em cima deixa o topo com os 148px da referência */
 export const Header = styled.header`
@@ -29,6 +44,7 @@ export const Logo = styled.div`
 
 export const LogoImg = styled.div`
     display: flex;
+    animation: ${turn} 1100ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 
     ${media.mobile} {
         img {
@@ -46,6 +62,7 @@ export const LogoText = styled.div`
     img {
         width: auto;
         height: 76px;
+        animation: ${rise} 700ms cubic-bezier(0.16, 1, 0.3, 1) calc(150ms + var(--ordem) * 60ms) backwards;
     }
 
     ${media.mobile} {
@@ -102,10 +119,12 @@ export const Links = styled.nav`
     align-items: center;
     /* 3rem na referência (1440); aperta perto de 1180 para o menu não encostar no logo */
     gap: clamp(1.5rem, 9vw - 5rem, 3rem);
+    animation: aparecer 700ms ease-out 350ms backwards;
 
     ${media.tablet} {
         flex-direction: column;
         gap: 0;
+        animation: none;
     }
 `;
 
@@ -129,10 +148,12 @@ export const Buttons = styled.div`
     display: flex;
     align-items: center;
     gap: clamp(1rem, 6vw - 3rem, 2rem);
+    animation: aparecer 700ms ease-out 450ms backwards;
 
     ${media.tablet} {
         flex-wrap: wrap;
         justify-content: center;
         gap: 1rem;
+        animation: none;
     }
 `;

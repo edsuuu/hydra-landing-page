@@ -1,4 +1,4 @@
-import { MouseEvent, useEffect, useRef, useState } from 'react';
+import { CSSProperties, MouseEvent, useEffect, useRef, useState } from 'react';
 import { FiMenu, FiX } from 'react-icons/fi';
 import { Header, Logo, Toggle, Panel, Buttons, Links, ParamsLink, LogoText, LogoImg } from './styled';
 import Button from '../Button';
@@ -53,8 +53,8 @@ const Menu = () => {
                     <img src={hydraLogo} alt="Hydra" width={114} height={119} />
                 </LogoImg>
                 <LogoText>
-                    {letters.map((letter) => (
-                        <img key={letter.url} src={letter.url} alt="" width={letter.width} height={46} />
+                    {letters.map((letter, index) => (
+                        <img key={letter.url} src={letter.url} alt="" width={letter.width} height={46} style={{ '--ordem': index } as CSSProperties} />
                     ))}
                 </LogoText>
             </Logo>

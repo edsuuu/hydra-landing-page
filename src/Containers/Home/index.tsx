@@ -1,3 +1,4 @@
+import { PointerEvent } from 'react';
 import { Container, ConteudoMain, Texts, ImageCover, IntroductionContactHome } from './styled';
 import { BoxIntroductionContactHomeProps, CoverProps, HomeProps } from '../../utils/interfaces';
 import CoverImage from '../../Components/CoverImage';
@@ -43,10 +44,23 @@ const contactObj: BoxIntroductionContactHomeProps[] = [
     },
 ];
 
+const followPointer = ({ currentTarget, clientX, clientY, pointerType }: PointerEvent<HTMLElement>) => {
+    if (pointerType !== 'mouse') return;
+
+    const { left, top, width, height } = currentTarget.getBoundingClientRect();
+    currentTarget.style.setProperty('--x', ((clientX - left) / width - 0.5).toFixed(3));
+    currentTarget.style.setProperty('--y', ((clientY - top) / height - 0.5).toFixed(3));
+};
+
+const releasePointer = ({ currentTarget }: PointerEvent<HTMLElement>) => {
+    currentTarget.style.removeProperty('--x');
+    currentTarget.style.removeProperty('--y');
+};
+
 const Home: React.FC = () => {
     return (
         <Container>
-            <ConteudoMain>
+            <ConteudoMain data-cena onPointerMove={followPointer} onPointerLeave={releasePointer}>
                 <Texts>
                     <div>
                         <TitleHome {...title} />
@@ -60,7 +74,7 @@ const Home: React.FC = () => {
                 </ImageCover>
             </ConteudoMain>
 
-            <IntroductionContactHome id="contact">
+            <IntroductionContactHome id="contact" data-cena data-entra>
                 <Carousel perView={[1, 2, 3]}>
                     {contactObj.map((contact) => (
                         <BoxIntroductionContactHome key={contact.title} {...contact} />

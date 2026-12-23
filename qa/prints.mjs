@@ -6,12 +6,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'qa/saida');
-const APP_PORT = 4510;
-const CDP_PORT = 4511;
+const APP_PORT = Number(process.env.PORTA ?? 4510);
+const CDP_PORT = APP_PORT + 1;
 const APP_URL = `http://127.0.0.1:${APP_PORT}/`;
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const PRINT_WIDTHS = [1440, 768, 375];
-const SCROLL_WIDTHS = [320, 1024, 1179, 1180];
+const SCROLL_WIDTHS = [320, 1024, 1179, 1180, 1920];
 const FORM_WIDTHS = [1440, 768, 375, 320];
 
 const sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
@@ -171,7 +171,7 @@ async function printWidth(chrome, width, failures) {
     if (!structure.sections || !structure.footer) failures.add(`${width}: a página não tem <section> ou <footer>`);
     await chrome.evaluate(`window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })`);
     await sleep(500);
-    await checkOpacity(chrome, `${width} no fim da rolagem`, 'main > section:last-of-type, footer', failures);
+    await checkOpacity(chrome, `${width} no fim da rolagem`, 'footer', failures);
 
     const height = await chrome.evaluate('document.documentElement.scrollHeight');
     await chrome.evaluate(`window.scrollTo({ top: 0, behavior: 'instant' })`);
@@ -189,7 +189,7 @@ async function printWidth(chrome, width, failures) {
         return missing.length === 0;
     }).catch(() => {});
     missing.forEach((source) => failures.add(`${width}: imagem não carregou: ${source}`));
-    await checkOpacity(chrome, width, 'section, footer', failures);
+    await checkOpacity(chrome, width, 'section, footer, [data-entra]', failures);
     const hasFont = await chrome.evaluate(`[...document.fonts].some((font) => font.family.includes('Montserrat') && font.status === 'loaded')`);
     if (!hasFont) failures.add(`${width}: fonte Montserrat não carregou`);
     await sleep(500);
@@ -275,6 +275,41 @@ async function checkForm(chrome, failures) {
     if (requests) failures.add(`formulário: ${requests} pedido(s) de rede no envio`);
 }
 
+const REDUCED = (value) => ({ features: [{ name: 'prefers-reduced-motion', value }] });
+
+/** Entradas: esperam fora da tela, tocam ao chegar e nunca escondem nada sem o observador ou com movimento reduzido. */
+async function checkMotion(chrome, failures) {
+    const read = () =>
+        chrome.evaluate(`({
+            entries: document.querySelectorAll('[data-entra]').length,
+            hidden: [...document.querySelectorAll('[data-entra]')].filter((element) => getComputedStyle(element).opacity !== '1').length,
+            running: document.getAnimations().filter((animation) => animation.playState === 'running').length,
+        })`);
+    await openAt(chrome, 1440, 900);
+    const before = await read();
+    if (!before.hidden) failures.add(`movimento: nenhuma entrada espera fora da tela: ${JSON.stringify(before)}`);
+    if (!before.running) failures.add('movimento: o topo está parado');
+    for (const id of ['about', 'why', 'technologies', 'how-to', 'join']) {
+        await chrome.evaluate(`document.getElementById('${id}').scrollIntoView({ behavior: 'instant' })`);
+        await sleep(300);
+    }
+    await chrome.evaluate(`window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })`);
+    await checkOpacity(chrome, 'movimento depois de rolar', '[data-entra]', failures);
+
+    await chrome.send('Emulation.setEmulatedMedia', REDUCED('reduce'));
+    await openAt(chrome, 1440, 900);
+    const reduced = await read();
+    if (reduced.hidden || reduced.running) failures.add(`movimento reduzido: ${JSON.stringify(reduced)}`);
+    await chrome.send('Emulation.setEmulatedMedia', REDUCED('no-preference'));
+
+    const { identifier } = await chrome.send('Page.addScriptToEvaluateOnNewDocument', { source: 'delete window.IntersectionObserver' });
+    await openAt(chrome, 1440, 900);
+    await sleep(2000);
+    const withoutObserver = await read();
+    if (withoutObserver.hidden) failures.add(`sem IntersectionObserver: ${JSON.stringify(withoutObserver)}`);
+    await chrome.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+}
+
 async function main() {
     const failures = new Set();
     mkdirSync(OUT, { recursive: true });
@@ -291,6 +326,7 @@ async function main() {
         for (const width of SCROLL_WIDTHS) await checkWidth(chrome, width, failures);
         for (const width of FORM_WIDTHS) await checkFormLabels(chrome, width, failures);
         await checkForm(chrome, failures);
+        await checkMotion(chrome, failures);
     } finally {
         await chrome?.close();
         await preview?.close();
@@ -300,7 +336,7 @@ async function main() {
         process.exitCode = 1;
         return;
     }
-    console.log(`qa: ok. Prints em qa/saida (${PRINT_WIDTHS.join(', ')}); scrollWidth conferido também em ${SCROLL_WIDTHS.join(', ')}; formulário conferido vazio, inválido, enviando e enviado; rótulo e erro sem sobreposição em ${FORM_WIDTHS.join(', ')}.`);
+    console.log(`qa: ok. Prints em qa/saida (${PRINT_WIDTHS.join(', ')}); scrollWidth conferido também em ${SCROLL_WIDTHS.join(', ')}; formulário conferido vazio, inválido, enviando e enviado; rótulo e erro sem sobreposição em ${FORM_WIDTHS.join(', ')}; entradas conferidas com rolagem, com movimento reduzido e sem IntersectionObserver.`);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) await main();

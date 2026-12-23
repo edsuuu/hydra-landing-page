@@ -1,3 +1,4 @@
+import { CSSProperties } from 'react';
 import unreal from '../../assets/unreal.svg';
 import unity from '../../assets/unity.svg';
 import oculus from '../../assets/oculus.svg';
@@ -32,13 +33,15 @@ const empress: CoverProps[] = [
 export default function Technologies() {
     return (
         <Container>
-            <Title>
+            <Title data-cena data-entra>
                 <h2>TECHNOLOGIES & HARDWARE</h2>
                 <p>USED BY HYDRA VR</p>
             </Title>
-            <Card>
-                {empress.map((item) => (
-                    <CoverImage key={item.alt} {...item} height={160} loading="lazy" />
+            <Card data-cena>
+                {empress.map((item, index) => (
+                    <div key={item.alt} data-entra style={{ '--ordem': index } as CSSProperties}>
+                        <CoverImage {...item} height={160} loading="lazy" />
+                    </div>
                 ))}
             </Card>
         </Container>

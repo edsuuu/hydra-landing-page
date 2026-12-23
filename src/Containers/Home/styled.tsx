@@ -1,7 +1,7 @@
 import styled from 'styled-components';
+import { media } from '../../styles/media';
 
 export const Container = styled.div`
-    font-family: 'Montserrat', sans-serif;
     display: flex;
     flex-direction: column;
 `;
@@ -9,11 +9,10 @@ export const Container = styled.div`
 export const ConteudoMain = styled.div`
     display: flex;
     justify-content: space-between;
-    flex-direction: row;
 
-    @media (max-width: 926px) {
-        flex-wrap: wrap-reverse;
-        justify-content: center;
+    ${media.tablet} {
+        flex-direction: column-reverse;
+        align-items: center;
     }
 `;
 
@@ -21,163 +20,84 @@ export const Texts = styled.div`
     margin-top: 2rem;
     max-width: 600px;
     width: 100%;
+    flex-shrink: 0;
     display: flex;
     flex-direction: column;
     gap: 1rem;
-    color: white;
+    color: var(--texto);
 
-    div:nth-child(1) {
-        h1 {
-            width: 100%;
-            font-weight: bold;
-            font-size: 3rem;
-            span {
-                font-size: 3.2rem;
-            }
-        }
+    h1 {
+        font-size: clamp(1.75rem, 1rem + 3.2vw, 3rem);
+    }
+
+    p {
+        max-width: 450px;
+        margin-top: 40px;
+        font-size: 1rem;
+    }
+
+    a {
+        width: 220px;
+        margin-top: 50px;
+    }
+
+    ${media.tablet} {
+        margin-top: 0;
+        gap: 0;
+        text-align: center;
+
         p {
-            text-align: start;
-            max-width: 450px;
-            margin-top: 40px;
-            font-size: 1rem;
+            margin: 1.5rem auto 0;
         }
-        button {
-            width: 200px;
-        }
-    }
-    div:nth-child(2) {
-        button {
-            margin-top: 50px;
-            width: 220px;
-        }
-    }
 
-    @media (max-width: 926px) {
-        margin-top: 0rem;
-
-        div:nth-child(1) {
-            h1 {
-                text-align: center;
-                font-size: 3rem;
-                span {
-                    font-size: 3.2rem;
-                }
-            }
-            p {
-                margin: auto;
-                margin-top: 2rem;
-                margin-bottom: 2rem;
-                text-align: center;
-                font-size: 0.9rem;
-            }
-        }
-        div:nth-child(2) {
-            display: flex;
-            justify-content: center;
-            button {
-                margin-top: 20px;
-                margin-left: 4rem;
-                margin-right: 4rem;
-                width: 100%;
-            }
-        }
-    }
-    @media (max-width: 768px) {
-        div:nth-child(1) {
-            h1 {
-                text-align: center;
-                font-size: 2.5rem;
-                span {
-                    font-size: 2.8rem;
-                }
-            }
-            p {
-                font-size: 0.9rem;
-                padding: 0 1rem;
-            }
-        }
-    }
-    @media (max-width: 520px) {
-        div:nth-child(1) {
-            h1 {
-                text-align: center;
-                font-size: 2rem;
-                span {
-                    font-size: 2.2rem;
-                }
-            }
-            p {
-                display: none;
-            }
-        }
-    }
-    @media (max-width: 445px) {
-        div:nth-child(1) {
-            h1 {
-                text-align: center;
-                font-size: 1.5rem;
-                span {
-                    font-size: 2rem;
-                }
-            }
+        a {
+            margin-top: 2rem;
         }
     }
 `;
 
 export const ImageCover = styled.div`
-    border-end-start-radius: 54%;
-    border-end-end-radius: 20%;
-    border-start-start-radius: 20%;
-    border-start-end-radius: 20%;
-    height: auto;
-    padding: 1rem 3rem 3rem 3rem;
+    width: 100%;
+    max-width: 586px;
+    min-width: 0;
+    padding: 1rem 3rem 3.25rem;
+
     img {
-        max-width: 490px;
+        display: block;
         width: 100%;
-        min-width: 390px;
+        height: auto;
+        border: 1rem solid var(--moldura);
+        border-radius: 20%;
         border-end-start-radius: 54%;
-        border-end-end-radius: 20%;
-        border-start-start-radius: 20%;
-        border-start-end-radius: 20%;
-        /* box-shadow: 3px 2px 20px 16px #00000073; */
-        border: 1rem solid #0000002d;
     }
-    @media (max-width: 460px) {
-        padding: 0.5rem;
-        img {
-            min-width: 290px;
-        }
+
+    ${media.tablet} {
+        padding-top: 0;
+        padding-bottom: 2rem;
+    }
+
+    ${media.mobile} {
+        padding: 0 0.5rem 1.5rem;
     }
 `;
 
-
 export const IntroductionContactHome = styled.div`
-    margin-top: 3rem;
     width: 100%;
-    display: flex;
-    flex-direction: row;
-    justify-content: space-evenly;
-    /* gap: 1rem; */
-    padding: 1rem 0rem;
-    background: radial-gradient(circle, #3a3456, #211e2e);
+    margin-top: 3rem;
+    padding: 1rem 0;
     border-radius: 5rem;
+    background: radial-gradient(circle, var(--superficie-centro), var(--superficie-borda));
 
-    @media (max-width: 768px) {
-        margin-left: auto;
-        margin-right: auto;
-        width: 95%;
+    .swiper-slide:not(.swiper-slide-active)::before {
+        content: '';
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 1px;
+        background: var(--linha);
+    }
 
-        .line {
-            display: none;
-        }
-        .emailImg {
-            display: none;
-        }
-        .phoneCall {
-            display: none;
-        }
-        .location {
-            /* display: none; */
-        }
+    ${media.tablet} {
+        margin-top: 1rem;
+        border-radius: 3rem;
     }
 `;

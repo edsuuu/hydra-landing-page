@@ -8,11 +8,16 @@ export interface ButtonProps {
     text: string;
     onClick?: () => void;
     primary: boolean;
+    href?: string;
+    disabled?: boolean;
 }
 
 export interface CoverProps {
     alt: string;
     url: string;
+    width?: number;
+    height?: number;
+    loading?: 'lazy';
 }
 
 export interface TitleProps {
@@ -56,7 +61,6 @@ export interface LineObjProps {
 
 export interface BoxIntroductionContactHomeProps {
     icon: string;
-    altIcon: string;
     title: string;
     text: string;
 }

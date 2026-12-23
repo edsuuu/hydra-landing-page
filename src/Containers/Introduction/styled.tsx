@@ -45,7 +45,7 @@ export const AboutText = styled.div`
     }
 
     a {
-        width: 220px;
+        width: 13.75rem;
         margin-top: 2rem;
     }
 

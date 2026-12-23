@@ -1,4 +1,5 @@
 import styled, { createGlobalStyle } from 'styled-components';
+import { media } from './media';
 import montserrat from '../assets/fonts/montserrat-latin-wght-normal.woff2';
 
 export const GlobalStyle = createGlobalStyle`
@@ -18,6 +19,7 @@ export const GlobalStyle = createGlobalStyle`
     --superficie-borda: #211e2e;
     --lilas-escuro: #8176af;
     --lilas-claro: #c0b7e8;
+    --lilas-apagado: #c0b7e866;
     --texto: #ffffff;
     --tinta-botao: #14111d;
     --moldura: #0000002d;
@@ -52,11 +54,24 @@ html {
 body {
     background-color: var(--fundo);
     color: var(--texto);
+
+    ${media.narrow} {
+        overflow-wrap: anywhere;
+    }
 }
 
 :focus-visible {
     outline: var(--foco);
     outline-offset: 3px;
+}
+
+/* o navegador rola só até encostar na borda da janela: a folga deixa o anel de foco inteiro à vista */
+a,
+button,
+input,
+textarea,
+[role='button'] {
+    scroll-margin-block: 1rem;
 }
 
 #contact {

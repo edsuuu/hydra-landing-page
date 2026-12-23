@@ -37,7 +37,7 @@ export const Texts = styled.div`
     }
 
     a {
-        width: 220px;
+        width: 13.75rem;
         margin-top: 50px;
     }
 

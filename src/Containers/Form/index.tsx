@@ -21,9 +21,10 @@ export default function Form() {
 
     const send = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        if (status === 'sending') return;
-
         const form = event.currentTarget;
+        if (status === 'sent') form.reset();
+        if (status !== 'idle') return;
+
         setStatus('sending');
         // ponytail: envio simulado, nada sai do navegador; trocar esta espera pelo fetch quando houver destino
         await new Promise((resolve) => setTimeout(resolve, 600));
@@ -38,15 +39,23 @@ export default function Form() {
                 <p>Let’s Build Your VR Experience</p>
             </TitleFormContact>
             <FormContact onSubmit={send} onInput={() => status === 'sent' && setStatus('idle')} aria-busy={status === 'sending'}>
-                {fields.map(({ label, error, ...field }) => (
+                {fields.map(({ label, error, required, ...field }) => (
                     <FormsContactGroup key={field.name}>
-                        <input {...field} id={field.name} placeholder=" " readOnly={status === 'sending'} aria-describedby={error && `${field.name}-error`} />
+                        <input {...field} id={field.name} placeholder=" " required={required && status !== 'sent'} readOnly={status === 'sending'} aria-describedby={error && `${field.name}-error`} />
                         <label htmlFor={field.name}>{label}</label>
                         {error && <span id={`${field.name}-error`}>{error}</span>}
                     </FormsContactGroup>
                 ))}
                 <FormsContactGroup>
-                    <textarea id="message" name="message" placeholder=" " required readOnly={status === 'sending'} aria-describedby="message-error" />
+                    <textarea
+                        id="message"
+                        name="message"
+                        placeholder=" "
+                        required={status !== 'sent'}
+                        readOnly={status === 'sending'}
+                        aria-describedby="message-error"
+                        onFocus={(event) => event.currentTarget.scrollIntoView({ block: 'nearest' })}
+                    />
                     <label htmlFor="message">Tell Us Something...</label>
                     <span id="message-error">Required</span>
                 </FormsContactGroup>

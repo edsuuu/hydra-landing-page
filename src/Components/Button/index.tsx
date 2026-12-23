@@ -1,11 +1,12 @@
 import React from 'react';
 import styled from 'styled-components';
 
+import { media } from '../../styles/media';
 import { ButtonProps } from '../../utils/interfaces';
 
 const ButtonComponent = styled.button<{ $primary: boolean }>`
     display: inline-block;
-    width: 160px;
+    width: 10rem;
     max-width: 100%;
     padding: 1rem;
     border: ${(props) => (props.$primary ? '0.2rem solid var(--texto)' : 'none')};
@@ -25,19 +26,26 @@ const ButtonComponent = styled.button<{ $primary: boolean }>`
         filter var(--rapido),
         translate var(--rapido);
 
-    &:hover:not(:disabled) {
+    &:hover:not([aria-disabled='true']) {
         background: var(--texto);
         color: var(--tinta-botao);
     }
 
-    &:active:not(:disabled) {
+    &:active:not([aria-disabled='true']) {
         translate: 0 1px;
         filter: brightness(0.9);
     }
 
-    &:disabled {
+    &[aria-disabled='true'] {
         opacity: 0.5;
         cursor: not-allowed;
+    }
+
+    /* vence a largura que cada seção dá ao botão */
+    ${media.narrow} {
+        &&& {
+            width: auto;
+        }
     }
 `;
 
@@ -51,7 +59,7 @@ const Button: React.FC<ButtonProps> = ({ text, primary, href, onClick, disabled 
     }
 
     return (
-        <ButtonComponent $primary={primary} onClick={onClick} disabled={disabled}>
+        <ButtonComponent $primary={primary} onClick={onClick} aria-disabled={disabled}>
             {text}
         </ButtonComponent>
     );

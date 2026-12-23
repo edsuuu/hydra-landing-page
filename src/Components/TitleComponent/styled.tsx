@@ -11,7 +11,12 @@ export const Container = styled.div`
         font-size: clamp(1.6rem, 1rem + 2.2vw, 2.6rem);
     }
 
+    p {
+        --ordem: 1;
+    }
+
     > p {
+        --ordem: 2;
         line-height: 1.6;
     }
 

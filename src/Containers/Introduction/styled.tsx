@@ -29,6 +29,8 @@ export const IntroductionAbout = styled.div`
 `;
 
 export const AboutText = styled.div`
+    --ordem: 2;
+
     h3 {
         font-size: clamp(1.75rem, 1rem + 3.2vw, 3rem);
     }

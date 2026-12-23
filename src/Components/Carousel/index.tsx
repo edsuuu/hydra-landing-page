@@ -1,4 +1,4 @@
-import { Children, ReactNode, useState } from 'react';
+import { CSSProperties, Children, ReactNode, useState } from 'react';
 import { FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 import { A11y, Keyboard, Navigation, Pagination } from 'swiper/modules';
 import { Swiper, SwiperSlide } from 'swiper/react';
@@ -17,7 +17,7 @@ export default function Carousel({ perView: [mobile, tablet, desktop], gap, chil
     const [bullets, setBullets] = useState<HTMLDivElement | null>(null);
 
     return (
-        <Root>
+        <Root data-cena>
             {/* ponytail: o teclado do Swiper escuta o document, então dois carrosséis visíveis andam juntos; se incomodar, tratar as setas só com foco dentro do Carousel */}
             <Swiper
                 modules={[A11y, Keyboard, Navigation, Pagination]}
@@ -27,8 +27,8 @@ export default function Carousel({ perView: [mobile, tablet, desktop], gap, chil
                 pagination={{ el: bullets, clickable: true }}
                 keyboard={{ enabled: true, pageUpDown: false }}
             >
-                {Children.map(children, (child) => (
-                    <SwiperSlide>{child}</SwiperSlide>
+                {Children.map(children, (child, index) => (
+                    <SwiperSlide style={{ '--ordem': index } as CSSProperties}>{child}</SwiperSlide>
                 ))}
             </Swiper>
             <Controls>

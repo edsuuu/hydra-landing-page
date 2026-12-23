@@ -44,9 +44,11 @@ export default function Introduction() {
     return (
         <Container>
             <TitleComponent title={title.title} subTitle={title.subTitle} imgArrow={title.imgArrow} paragraph={title.paragraph} />
-            <IntroductionAbout>
-                <CoverImage {...image} />
-                <AboutText>
+            <IntroductionAbout data-cena>
+                <div data-entra>
+                    <CoverImage {...image} />
+                </div>
+                <AboutText data-entra>
                     <AboutComponent title={about.title} subTitle={about.subTitle} paragraph={about.paragraph} />
                     <Button primary={false} text="LET'S GET IN TOUCH" href="#contact" />
                 </AboutText>

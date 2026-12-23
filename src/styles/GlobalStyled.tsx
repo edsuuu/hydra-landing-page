@@ -18,6 +18,10 @@ export const GlobalStyle = createGlobalStyle`
     --superficie-borda: #211e2e;
     --lilas-escuro: #8176af;
     --lilas-claro: #c0b7e8;
+    --lilas-medio: #9d90d0;
+    --violeta: #b48cf2;
+    --luz-lilas: 128 104 204;
+    --luz-violeta: 118 62 196;
     --texto: #ffffff;
     --tinta-botao: #14111d;
     --moldura: #0000002d;
@@ -36,6 +40,7 @@ export const GlobalStyle = createGlobalStyle`
 
     --rapido: 150ms ease-out;
     --calmo: 250ms ease-out;
+    --entrada: 800ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 * {
@@ -54,6 +59,12 @@ body {
     color: var(--texto);
 }
 
+/* camada própria para as luzes do fundo ficarem atrás de tudo e na largura da janela */
+#root {
+    position: relative;
+    isolation: isolate;
+}
+
 :focus-visible {
     outline: var(--foco);
     outline-offset: 3px;
@@ -63,9 +74,8 @@ body {
     scroll-margin-top: 1rem;
 }
 
-/* 1rem de folga mais os 24px do deslocamento de entrada, que o navegador soma ao destino */
 section {
-    scroll-margin-top: 2.5rem;
+    scroll-margin-top: 1rem;
 }
 
 /* folga maior que o topo: Home volta ao começo da página */
@@ -86,18 +96,46 @@ section {
     }
 }
 
-@supports (animation-timeline: view()) {
-    main > section:not(#home) {
-        animation: surgir linear both;
-        animation-timeline: view();
-        animation-range: entry 0% entry min(100%, 12rem);
+@keyframes desenhar {
+    from {
+        clip-path: inset(0 100% 0 0);
+    }
+    to {
+        clip-path: inset(0 0 0 0);
+    }
+}
+
+@keyframes derivar {
+    to {
+        transform: translate(12%, -9%) scale(1.15);
+    }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+    .movimento [data-cena]:not([data-visivel])[data-entra],
+    .movimento [data-cena]:not([data-visivel]) [data-entra] {
+        opacity: 0;
+    }
+
+    .movimento [data-visivel][data-entra],
+    .movimento [data-visivel] [data-entra] {
+        animation: surgir var(--entrada) calc(var(--ordem, 0) * 90ms) backwards;
     }
 
     /* só opacidade: deslocar o último bloco aumenta a rolagem */
-    footer {
-        animation: aparecer linear both;
-        animation-timeline: view();
-        animation-range: entry 0% entry min(100%, 12rem);
+    .movimento footer[data-visivel] {
+        animation-name: aparecer;
+    }
+
+    .movimento [data-visivel] [data-entra='seta'] {
+        animation: desenhar 900ms cubic-bezier(0.65, 0, 0.35, 1) 350ms backwards;
+    }
+
+    [data-fora],
+    [data-fora] *,
+    [data-fora] *::before,
+    [data-fora] *::after {
+        animation-play-state: paused;
     }
 }
 

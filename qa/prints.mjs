@@ -175,9 +175,16 @@ async function printWidth(chrome, width, failures) {
     const height = await chrome.evaluate('document.documentElement.scrollHeight');
     await chrome.evaluate(`window.scrollTo({ top: 0, behavior: 'instant' })`);
     await chrome.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 768 });
+    // imagem lazy só é pedida quando o slide chega perto da tela; a que está com display: none nunca é
+    const slideTo = (index) => chrome.evaluate(`document.querySelectorAll('.swiper').forEach((element) => element.swiper.slideTo(${index}, 0))`);
+    for (const index of [1, 2, 3]) {
+        await slideTo(index);
+        await sleep(200);
+    }
+    await slideTo(0);
     let missing = [];
     await waitFor('as imagens', async () => {
-        missing = await chrome.evaluate(`[...document.images].filter((image) => !image.complete || !image.naturalWidth).map((image) => image.currentSrc || image.src)`);
+        missing = await chrome.evaluate(`[...document.images].filter((image) => image.checkVisibility() && (!image.complete || !image.naturalWidth)).map((image) => image.currentSrc || image.src)`);
         return missing.length === 0;
     }).catch(() => {});
     missing.forEach((source) => failures.add(`${width}: imagem não carregou: ${source}`));
@@ -200,6 +207,48 @@ async function checkWidth(chrome, width, failures) {
     menu.filter((link) => !link.height || link.height >= 2 * link.size).forEach((link) => failures.add(`1180: link "${link.text}" escondido ou em duas linhas`));
 }
 
+async function checkForm(chrome, failures) {
+    await openAt(chrome, 1440, 900);
+    let requests = 0;
+    chrome.on((method) => method === 'Network.requestWillBeSent' && requests++);
+    const read = () =>
+        chrome.evaluate(`({
+            invalid: document.querySelectorAll('form :user-invalid').length,
+            errors: [...document.querySelectorAll('form span')].filter((error) => getComputedStyle(error).visibility === 'visible').length,
+            status: document.querySelector('form [role=status]').textContent,
+            disabled: document.querySelector('form button').disabled,
+            first: document.querySelector('#firstName').value,
+            marked: window.formMarker === true,
+        })`);
+    const expect = (label, condition, state) => condition || failures.add(`formulário ${label}: ${JSON.stringify(state)}`);
+    // rola antes para as imagens lazy não contarem como pedido do envio
+    await chrome.evaluate(`window.formMarker = true; document.querySelector('form button').scrollIntoView({ behavior: 'instant', block: 'center' })`);
+    await sleep(500);
+    requests = 0;
+
+    await chrome.evaluate(`document.querySelector('form button').click()`);
+    const empty = await read();
+    expect('vazio', empty.invalid === 5 && empty.errors === 5 && empty.status === '', empty);
+
+    for (const [id, text] of Object.entries({ firstName: 'Ada', lastName: 'Silva', email: 'ada', subject: 'VR', message: 'Olá' })) {
+        await chrome.evaluate(`document.getElementById('${id}').focus()`);
+        await chrome.send('Input.insertText', { text });
+    }
+    await chrome.evaluate(`document.querySelector('form button').click()`);
+    const badEmail = await read();
+    expect('com e-mail inválido', badEmail.invalid === 1 && badEmail.errors === 1 && badEmail.status === '', badEmail);
+
+    await chrome.evaluate(`document.getElementById('email').focus()`);
+    await chrome.send('Input.insertText', { text: '@example.com' });
+    await chrome.evaluate(`document.querySelector('form button').click()`);
+    const sending = await read();
+    expect('enviando', sending.status.startsWith('Sending') && sending.disabled, sending);
+    await sleep(900);
+    const sent = await read();
+    expect('enviado', sent.status.startsWith('Thank you') && !sent.disabled && sent.first === '' && sent.errors === 0 && sent.marked, sent);
+    if (requests) failures.add(`formulário: ${requests} pedido(s) de rede no envio`);
+}
+
 async function main() {
     const failures = new Set();
     mkdirSync(OUT, { recursive: true });
@@ -212,6 +261,7 @@ async function main() {
         await Promise.all(['Page.enable', 'Runtime.enable', 'Network.enable', 'Log.enable'].map((method) => chrome.send(method)));
         for (const width of PRINT_WIDTHS) await printWidth(chrome, width, failures);
         for (const width of SCROLL_WIDTHS) await checkWidth(chrome, width, failures);
+        await checkForm(chrome, failures);
     } finally {
         await chrome?.close();
         await preview?.close();
@@ -221,7 +271,7 @@ async function main() {
         process.exitCode = 1;
         return;
     }
-    console.log(`qa: ok. Prints em qa/saida (${PRINT_WIDTHS.join(', ')}); scrollWidth conferido também em ${SCROLL_WIDTHS.join(', ')}.`);
+    console.log(`qa: ok. Prints em qa/saida (${PRINT_WIDTHS.join(', ')}); scrollWidth conferido também em ${SCROLL_WIDTHS.join(', ')}; formulário conferido vazio, inválido, enviando e enviado.`);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) await main();

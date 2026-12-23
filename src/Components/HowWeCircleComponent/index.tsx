@@ -8,7 +8,7 @@ const HowWeCircleComponent = ({ title, textOne, textTwo, url, alt }: CombineProp
     return (
         <Container>
             <TitleNumber>{title}</TitleNumber>
-            <SubText>
+            <SubText data-entra>
                 <CoverImage url={url} alt={alt} width={33} height={27} loading="lazy" />
                 <h3>
                     {textOne}

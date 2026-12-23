@@ -7,7 +7,7 @@ type CombinedProps = WhyBuildProps & WhyBuildImageProps;
 
 const CardBuildComponent = ({ title, paragraph, image, imageAlt, url2, alt2 }: CombinedProps) => {
     return (
-        <CardContainer>
+        <CardContainer data-entra>
             <ImageContainer>
                 <CoverImage url={image} alt={imageAlt} width={192} height={192} loading="lazy" />
             </ImageContainer>

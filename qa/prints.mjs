@@ -268,8 +268,8 @@ async function checkFormLabels(chrome, width, failures) {
 
 async function checkForm(chrome, failures) {
     await openAt(chrome, 1440, 900);
-    let requests = 0;
-    chrome.on((method) => method === 'Network.requestWillBeSent' && requests++);
+    const requests = [];
+    chrome.on((method, params) => method === 'Network.requestWillBeSent' && requests.push(params.request.url.slice(0, 80)));
     const read = () =>
         chrome.evaluate(`({
             invalid: document.querySelectorAll('form :user-invalid').length,
@@ -284,7 +284,7 @@ async function checkForm(chrome, failures) {
     // rola antes para as imagens lazy não contarem como pedido do envio
     await chrome.evaluate(`window.formMarker = true; document.querySelector('form button').scrollIntoView({ behavior: 'instant', block: 'center' })`);
     await sleep(500);
-    requests = 0;
+    requests.length = 0;
 
     await chrome.evaluate(`document.querySelector('form button').click()`);
     const empty = await read();
@@ -318,7 +318,7 @@ async function checkForm(chrome, failures) {
     await pressKey(chrome, 'Enter');
     const restarted = await read();
     expect('recomeçado depois do envio', restarted.invalid === 4 && restarted.errors === 4 && restarted.status === '', restarted);
-    if (requests) failures.add(`formulário: ${requests} pedido(s) de rede no envio`);
+    if (requests.length) failures.add(`formulário: pedido de rede no envio: ${requests.join(', ')}`);
 }
 
 const REDUCED = (value) => ({ features: [{ name: 'prefers-reduced-motion', value }] });
@@ -435,6 +435,24 @@ async function checkCarouselKeys(chrome, failures) {
     if (slides !== '0,0,0') failures.add(`carrosséis: Enter no primeiro marcador deu ${slides}, esperado 0,0,0`);
 }
 
+/** Girar o tablet ou estreitar a janela destrava o carrossel sem recarregar: a seta "Next" tem de acender. */
+async function checkCarouselResize(chrome, failures) {
+    for (const [from, to] of [
+        [1440, 768],
+        [1440, 375],
+        [1366, 1024],
+        [1180, 820],
+    ]) {
+        await openAt(chrome, from, 900);
+        await chrome.send('Emulation.setDeviceMetricsOverride', { width: to, height: 900, deviceScaleFactor: 1, mobile: to < 768 });
+        await sleep(500);
+        const arrows = await chrome.evaluate(
+            `['Previous slide', 'Next slide'].map((name) => [...document.querySelectorAll('[aria-label="' + name + '"]')].filter((arrow) => arrow.checkVisibility()).map((arrow) => arrow.getAttribute('aria-disabled')).join()).join(' | ')`,
+        );
+        if (arrows !== 'true,true,true | false,false,false') failures.add(`carrosséis: de ${from} para ${to} sem recarregar, aria-disabled das setas deu ${arrows}`);
+    }
+}
+
 async function checkLargeFont(chrome, failures) {
     await chrome.send('Page.setFontSizes', { fontSizes: { standard: 32 } });
     for (const width of [...PRINT_WIDTHS, 320]) {
@@ -474,6 +492,7 @@ async function main() {
         for (const width of PRINT_WIDTHS) await checkHash(chrome, width, failures);
         for (const width of PRINT_WIDTHS) await checkFocusRing(chrome, width, failures);
         await checkCarouselKeys(chrome, failures);
+        await checkCarouselResize(chrome, failures);
         await checkLargeFont(chrome, failures);
     } finally {
         await chrome?.close();
@@ -485,7 +504,7 @@ async function main() {
         return;
     }
     console.log(
-        `qa: ok. Prints em qa/saida (${PRINT_WIDTHS.join(', ')}); scrollWidth conferido também em ${SCROLL_WIDTHS.join(', ')}; formulário conferido vazio, inválido, enviando e enviado; rótulo e erro sem sobreposição em ${FORM_WIDTHS.join(', ')}; endereço com #secao, anel de foco, setas dos carrosséis e fonte de 32 px conferidos; entradas conferidas com rolagem, com movimento reduzido e sem IntersectionObserver.`,
+        `qa: ok. Prints em qa/saida (${PRINT_WIDTHS.join(', ')}); scrollWidth conferido também em ${SCROLL_WIDTHS.join(', ')}; formulário conferido vazio, inválido, enviando e enviado; rótulo e erro sem sobreposição em ${FORM_WIDTHS.join(', ')}; endereço com #secao, anel de foco, setas dos carrosséis (teclado e mudança de largura) e fonte de 32 px conferidos; entradas conferidas com rolagem, com movimento reduzido e sem IntersectionObserver.`,
     );
 }
 

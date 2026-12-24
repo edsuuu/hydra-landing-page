@@ -34,6 +34,8 @@ export default function Carousel({ perView: [mobile, tablet, desktop], gap, chil
                 onSwiper={setSwiper}
                 onToEdge={updateEdge}
                 onFromEdge={updateEdge}
+                onLock={updateEdge}
+                onUnlock={updateEdge}
                 spaceBetween={gap}
                 breakpoints={{ 0: { slidesPerView: mobile }, [768 * rootFontScale]: { slidesPerView: tablet }, [1180 * rootFontScale]: { slidesPerView: desktop } }}
                 pagination={{ el: bullets, clickable: true }}

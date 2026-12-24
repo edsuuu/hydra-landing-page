@@ -1,7 +1,9 @@
-import { CSSProperties, Children, ReactNode, useState } from 'react';
+import { CSSProperties, Children, KeyboardEvent, ReactNode, useState } from 'react';
 import { FiChevronLeft, FiChevronRight } from 'react-icons/fi';
-import { A11y, Keyboard, Navigation, Pagination } from 'swiper/modules';
+import type { Swiper as SwiperInstance } from 'swiper';
+import { A11y, Keyboard, Pagination } from 'swiper/modules';
 import { Swiper, SwiperSlide } from 'swiper/react';
+import { rootFontScale } from '../../styles/media';
 import { Arrow, Bullets, Controls, Root } from './styled';
 
 interface CarouselProps {
@@ -12,31 +14,41 @@ interface CarouselProps {
 }
 
 export default function Carousel({ perView: [mobile, tablet, desktop], gap, children }: CarouselProps) {
-    const [previousButton, setPreviousButton] = useState<HTMLButtonElement | null>(null);
-    const [nextButton, setNextButton] = useState<HTMLButtonElement | null>(null);
+    const [swiper, setSwiper] = useState<SwiperInstance | null>(null);
+    const [edge, setEdge] = useState({ isBeginning: true, isEnd: false });
     const [bullets, setBullets] = useState<HTMLDivElement | null>(null);
 
+    const updateEdge = ({ isBeginning, isEnd }: SwiperInstance) => setEdge({ isBeginning, isEnd });
+
+    const pressBullet = (event: KeyboardEvent) => {
+        if (!['Enter', ' '].includes(event.key)) return;
+
+        event.preventDefault();
+        (event.target as HTMLElement).click();
+    };
+
     return (
-        <Root data-cena>
-            {/* ponytail: o teclado do Swiper escuta o document, então dois carrosséis visíveis andam juntos; se incomodar, tratar as setas só com foco dentro do Carousel */}
+        <Root data-cena onFocus={() => swiper?.keyboard.enable()} onBlur={() => swiper?.keyboard.disable()}>
             <Swiper
-                modules={[A11y, Keyboard, Navigation, Pagination]}
+                modules={[A11y, Keyboard, Pagination]}
+                onSwiper={setSwiper}
+                onToEdge={updateEdge}
+                onFromEdge={updateEdge}
                 spaceBetween={gap}
-                breakpoints={{ 0: { slidesPerView: mobile }, 768: { slidesPerView: tablet }, 1180: { slidesPerView: desktop } }}
-                navigation={{ prevEl: previousButton, nextEl: nextButton }}
+                breakpoints={{ 0: { slidesPerView: mobile }, [768 * rootFontScale]: { slidesPerView: tablet }, [1180 * rootFontScale]: { slidesPerView: desktop } }}
                 pagination={{ el: bullets, clickable: true }}
-                keyboard={{ enabled: true, pageUpDown: false }}
+                keyboard={{ enabled: false, pageUpDown: false }}
             >
                 {Children.map(children, (child, index) => (
                     <SwiperSlide style={{ '--ordem': index } as CSSProperties}>{child}</SwiperSlide>
                 ))}
             </Swiper>
             <Controls>
-                <Arrow ref={setPreviousButton} type="button" aria-label="Previous slide">
+                <Arrow type="button" aria-label="Previous slide" aria-disabled={edge.isBeginning} onClick={() => swiper?.slidePrev()}>
                     <FiChevronLeft aria-hidden />
                 </Arrow>
-                <Bullets ref={setBullets} />
-                <Arrow ref={setNextButton} type="button" aria-label="Next slide">
+                <Bullets ref={setBullets} onKeyDown={pressBullet} />
+                <Arrow type="button" aria-label="Next slide" aria-disabled={edge.isEnd} onClick={() => swiper?.slideNext()}>
                     <FiChevronRight aria-hidden />
                 </Arrow>
             </Controls>

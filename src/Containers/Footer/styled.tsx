@@ -63,7 +63,7 @@ export const SocialFooter = styled.div`
     }
 
     > a {
-        width: 220px;
+        width: 13.75rem;
     }
 `;
 

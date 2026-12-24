@@ -25,7 +25,7 @@ npm run build
 npm run qa
 ```
 
-O `qa` abre o Chrome sem janela, em `127.0.0.1` nas portas 4510 e 4511, e grava prints da página inteira em `qa/saida` (1440, 768 e 375 px). Ele falha com rolagem horizontal, imagem ou fonte que não carrega, erro no console, pedido para fora da máquina, seção apagada ou formulário fora do esperado.
+O `qa` abre o Chrome sem janela, em `127.0.0.1` nas portas 4510 e 4511, e grava prints da página inteira em `qa/saida` (1440, 768 e 375 px). Ele falha com rolagem horizontal, imagem ou fonte que não carrega, erro no console, pedido para fora da máquina, seção apagada ou formulário fora do esperado. Também confere o endereço com `#secao`, o anel de foco em cada parada do Tab, as setas do teclado nos carrosséis e a fonte padrão do navegador em 32 px.
 
 O Chrome é procurado no caminho padrão do macOS. Em outro sistema, informe o executável:
 
@@ -36,7 +36,7 @@ CHROME=/caminho/do/chrome npm run qa
 ## Onde mexer
 
 - Cores, espaços e movimento: `src/styles/GlobalStyled.tsx`.
-- Pontos de quebra: `src/styles/media.ts`. Os `breakpoints` de `src/Components/Carousel` usam os mesmos valores.
+- Pontos de quebra: `src/styles/media.ts`. Estão em `em`, para acompanhar a fonte padrão do navegador; os `breakpoints` de `src/Components/Carousel` usam os mesmos valores, em px.
 - Seções: `src/Containers`.
 
 ## Limites conhecidos

@@ -111,6 +111,10 @@ export const Panel = styled.div<{ $isOpen: boolean }>`
         background: radial-gradient(circle, var(--superficie-centro), var(--superficie-borda));
         animation: surgir var(--calmo);
     }
+
+    ${media.narrow} {
+        padding-inline: 0;
+    }
 `;
 
 export const Links = styled.nav`
@@ -141,6 +145,12 @@ export const ParamsLink = styled.a`
 
     ${media.tablet} {
         padding: 0.75rem 1rem;
+    }
+
+    ${media.narrow} {
+        padding-inline: 0;
+        text-align: center;
+        white-space: normal;
     }
 `;
 

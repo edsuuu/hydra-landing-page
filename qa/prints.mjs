@@ -47,7 +47,16 @@ export async function openChrome(port = CDP_PORT) {
     const profile = mkdtempSync('/tmp/hydra-landing-page-');
     const chrome = spawn(
         CHROME,
-        ['--headless=new', '--disable-gpu', '--no-first-run', '--hide-scrollbars', `--remote-debugging-port=${port}`, '--remote-debugging-address=127.0.0.1', `--user-data-dir=${profile}`, 'about:blank'],
+        [
+            '--headless=new',
+            '--disable-gpu',
+            '--no-first-run',
+            '--hide-scrollbars',
+            `--remote-debugging-port=${port}`,
+            '--remote-debugging-address=127.0.0.1',
+            `--user-data-dir=${profile}`,
+            'about:blank',
+        ],
         { stdio: 'ignore' },
     );
     let spawnError;
@@ -141,17 +150,36 @@ function watchPage(chrome, failures) {
     });
 }
 
-async function openAt(chrome, width, height) {
+async function openAt(chrome, width, height, hash = '') {
     await chrome.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 768 });
     await chrome.send('Page.navigate', { url: 'about:blank' });
-    await chrome.send('Page.navigate', { url: APP_URL });
+    await chrome.send('Page.navigate', { url: APP_URL + hash });
     await waitFor('a página', () => chrome.evaluate(`location.href.startsWith('${APP_URL}') && document.readyState === 'complete' && !!document.querySelector('#root > *')`));
     await chrome.evaluate('document.fonts.ready.then(() => new Promise((resolve) => setTimeout(resolve, 500)))');
 }
 
-async function checkScrollWidth(chrome, width, failures) {
+const KEY_CODES = { Tab: 9, Enter: 13, ArrowLeft: 37, ArrowRight: 39 };
+
+async function pressKey(chrome, key) {
+    const base = { key, code: key, windowsVirtualKeyCode: KEY_CODES[key] };
+    await chrome.send('Input.dispatchKeyEvent', { type: 'keyDown', ...base, ...(key === 'Enter' && { text: '\r' }) });
+    await chrome.send('Input.dispatchKeyEvent', { type: 'keyUp', ...base });
+}
+
+async function waitScrollEnd(chrome) {
+    let last = -1;
+    let still = 0;
+    while (still < 3) {
+        await sleep(50);
+        const current = await chrome.evaluate('scrollY');
+        still = current === last ? still + 1 : 0;
+        last = current;
+    }
+}
+
+async function checkScrollWidth(chrome, width, failures, state = '') {
     const scrollWidth = await chrome.evaluate('document.documentElement.scrollWidth');
-    if (scrollWidth !== width) failures.add(`${width}: rolagem horizontal (scrollWidth ${scrollWidth})`);
+    if (scrollWidth !== width) failures.add(`${width}${state}: rolagem horizontal (scrollWidth ${scrollWidth})`);
 }
 
 const FADED = (selector) => `[...document.querySelectorAll('${selector}')]
@@ -203,7 +231,9 @@ async function checkWidth(chrome, width, failures) {
     await openAt(chrome, width, 900);
     await checkScrollWidth(chrome, width, failures);
     if (width !== 1180) return;
-    const menu = await chrome.evaluate(`[...document.querySelectorAll('header nav a')].map((link) => ({ text: link.textContent, height: link.offsetHeight, size: parseFloat(getComputedStyle(link).fontSize) }))`);
+    const menu = await chrome.evaluate(
+        `[...document.querySelectorAll('header nav a')].map((link) => ({ text: link.textContent, height: link.offsetHeight, size: parseFloat(getComputedStyle(link).fontSize) }))`,
+    );
     if (menu.length !== 4) failures.add(`1180: o menu tem ${menu.length} links, esperado 4`);
     menu.filter((link) => !link.height || link.height >= 2 * link.size).forEach((link) => failures.add(`1180: link "${link.text}" escondido ou em duas linhas`));
 }
@@ -225,12 +255,15 @@ async function checkFormLabels(chrome, width, failures) {
                 floating: labelBox.bottom <= input.getBoundingClientRect().top,
                 visible: getComputedStyle(error).visibility === 'visible',
                 gap: Math.round(errorBox.left - labelBox.right),
+                errorBelow: errorBox.top >= input.getBoundingClientRect().bottom,
             });
         }
         return fields;
     })()`);
     if (fields.length !== 5) failures.add(`${width}: ${fields.length} campos inválidos no formulário vazio, esperado 5`);
-    fields.filter((field) => !field.floating || !field.visible || field.gap < 8).forEach((field) => failures.add(`${width}: rótulo e erro sem 8 px entre eles: ${JSON.stringify(field)}`));
+    fields
+        .filter((field) => !field.floating || !field.visible || (field.gap < 8 && !field.errorBelow))
+        .forEach((field) => failures.add(`${width}: rótulo e erro se sobrepõem: ${JSON.stringify(field)}`));
 }
 
 async function checkForm(chrome, failures) {
@@ -242,7 +275,8 @@ async function checkForm(chrome, failures) {
             invalid: document.querySelectorAll('form :user-invalid').length,
             errors: [...document.querySelectorAll('form span')].filter((error) => getComputedStyle(error).visibility === 'visible').length,
             status: document.querySelector('form [role=status]').textContent,
-            disabled: document.querySelector('form button').disabled,
+            disabled: document.querySelector('form button').getAttribute('aria-disabled') === 'true',
+            focused: document.activeElement === document.querySelector('form button'),
             first: document.querySelector('#firstName').value,
             marked: window.formMarker === true,
         })`);
@@ -266,12 +300,24 @@ async function checkForm(chrome, failures) {
 
     await chrome.evaluate(`document.getElementById('email').focus()`);
     await chrome.send('Input.insertText', { text: '@example.com' });
-    await chrome.evaluate(`document.querySelector('form button').click()`);
+    await chrome.evaluate(`document.querySelector('form button').focus()`);
+    await pressKey(chrome, 'Enter');
     const sending = await read();
-    expect('enviando', sending.status.startsWith('Sending') && sending.disabled, sending);
+    expect('enviando', sending.status.startsWith('Sending') && sending.disabled && sending.focused, sending);
     await sleep(900);
     const sent = await read();
-    expect('enviado', sent.status.startsWith('Thank you') && !sent.disabled && sent.first === '' && sent.errors === 0 && sent.marked, sent);
+    expect('enviado', sent.status.startsWith('Thank you') && !sent.disabled && sent.focused && sent.first === '' && sent.errors === 0 && sent.marked, sent);
+    for (const target of ['form button', '#firstName']) {
+        await chrome.evaluate(`document.querySelector('${target}').focus()`);
+        await pressKey(chrome, 'Enter');
+        await sleep(100);
+        const again = await read();
+        expect(`com Enter repetido em ${target}`, again.invalid === 0 && again.errors === 0 && again.status.startsWith('Thank you'), again);
+    }
+    await chrome.send('Input.insertText', { text: 'Ada' });
+    await pressKey(chrome, 'Enter');
+    const restarted = await read();
+    expect('recomeçado depois do envio', restarted.invalid === 4 && restarted.errors === 4 && restarted.status === '', restarted);
     if (requests) failures.add(`formulário: ${requests} pedido(s) de rede no envio`);
 }
 
@@ -310,6 +356,104 @@ async function checkMotion(chrome, failures) {
     await chrome.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
 }
 
+async function checkHash(chrome, width, failures) {
+    await openAt(chrome, width, 900, '#about');
+    await chrome.evaluate(`window.scrollTo({ top: 3000, behavior: 'instant' })`);
+    await sleep(500);
+    await chrome.send('Page.reload');
+    await sleep(1500);
+    const reloaded = await chrome.evaluate('scrollY');
+    if (reloaded < 2500) failures.add(`${width}: recarregar em 3000 px com #about foi para ${reloaded} px`);
+    for (const id of ['about', 'technologies', 'join']) {
+        await openAt(chrome, width, 900, `#${id}`);
+        const top = await chrome.evaluate(`document.querySelector('#${id} h2').getBoundingClientRect().top`);
+        if (top < 0 || top > 450) failures.add(`${width}: abrir com #${id} deixa o título em ${Math.round(top)} px`);
+    }
+}
+
+const FOCUS_RING = `(() => {
+    const element = document.activeElement;
+    const box = element.getBoundingClientRect();
+    const clip = element.closest('.swiper')?.getBoundingClientRect() ?? { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+    return {
+        name: element.id || element.getAttribute('aria-label') || element.textContent,
+        outline: getComputedStyle(element).outlineWidth,
+        room: Math.floor(Math.min(box.top, box.left, innerHeight - box.bottom, innerWidth - box.right, box.top - clip.top, box.left - clip.left, clip.bottom - box.bottom, clip.right - box.right)),
+    };
+})()`;
+
+/** Tab pela página toda: elemento, contorno de 3 px e afastamento de 3 px dentro da janela e do carrossel. */
+async function checkFocusRing(chrome, width, failures) {
+    await openAt(chrome, width, 900);
+    let stops = 0;
+    for (;;) {
+        await pressKey(chrome, 'Tab');
+        const isNew = await chrome.evaluate(`(() => {
+            const element = document.activeElement;
+            window.focusStops ??= new Set([document.body]);
+            return !window.focusStops.has(element) && !!window.focusStops.add(element);
+        })()`);
+        if (!isNew) break;
+        await waitScrollEnd(chrome);
+        let stop;
+        // a rolagem suave pode demorar a começar
+        await waitFor('o anel inteiro', async () => {
+            stop = await chrome.evaluate(FOCUS_RING);
+            return stop.outline === '3px' && stop.room >= 6;
+        }).catch(() => failures.add(`${width}: anel de foco cortado: ${JSON.stringify(stop)}`));
+        stops++;
+    }
+    if (stops < 30) failures.add(`${width}: Tab parou em ${stops} elementos, esperado pelo menos 30`);
+}
+
+async function checkCarouselKeys(chrome, failures) {
+    await openAt(chrome, 768, 900);
+    const read = () =>
+        chrome.evaluate(`({
+            slides: [...document.querySelectorAll('.swiper')].map((element) => element.swiper.activeIndex).join(),
+            visible: [...document.querySelectorAll('.swiper')].filter((element) => { const box = element.getBoundingClientRect(); return box.bottom > 0 && box.top < innerHeight; }).length,
+            focused: document.activeElement === document.querySelector('#how-to [aria-label="Next slide"]'),
+        })`);
+    await chrome.evaluate(`document.querySelector('#how-to [aria-label="Next slide"]').focus({ preventScroll: true })`);
+    await chrome.evaluate(`window.scrollTo({ top: scrollY + document.querySelector('#why .swiper').getBoundingClientRect().bottom - 80, behavior: 'instant' })`);
+    for (const [key, slides] of [
+        ['ArrowRight', '0,0,1'],
+        ['ArrowRight', '0,0,2'],
+        ['ArrowRight', '0,0,2'],
+        ['ArrowLeft', '0,0,1'],
+        ['Enter', '0,0,2'],
+    ]) {
+        await pressKey(chrome, key);
+        await sleep(400);
+        const state = await read();
+        if (state.slides !== slides || !state.focused || state.visible < 2) failures.add(`carrosséis: ${key} deu ${JSON.stringify(state)}, esperado ${slides}`);
+    }
+    await chrome.evaluate(`document.querySelector('#how-to .swiper-pagination-bullet').focus()`);
+    await pressKey(chrome, 'Enter');
+    await sleep(400);
+    const { slides } = await read();
+    if (slides !== '0,0,0') failures.add(`carrosséis: Enter no primeiro marcador deu ${slides}, esperado 0,0,0`);
+}
+
+async function checkLargeFont(chrome, failures) {
+    await chrome.send('Page.setFontSizes', { fontSizes: { standard: 32 } });
+    for (const width of [...PRINT_WIDTHS, 320]) {
+        await checkFormLabels(chrome, width, failures);
+        await checkScrollWidth(chrome, width, failures, ' com fonte de 32 px');
+        await chrome.evaluate(`document.querySelector('header button').click()`);
+        await sleep(400);
+        await checkScrollWidth(chrome, width, failures, ' com fonte de 32 px e menu aberto');
+        const height = await chrome.evaluate('document.documentElement.scrollHeight');
+        await chrome.evaluate(`window.scrollTo({ top: 0, behavior: 'instant' })`);
+        // meia escala: com a janela de 1440 por 10 mil px, a captura em escala 1 não volta
+        await chrome.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 0.5, mobile: width < 768 });
+        await sleep(500);
+        const { data } = await chrome.send('Page.captureScreenshot', { format: 'png' });
+        writeFileSync(join(OUT, `fonte-32px-${width}.png`), Buffer.from(data, 'base64'));
+    }
+    await chrome.send('Page.setFontSizes', { fontSizes: { standard: 16 } });
+}
+
 async function main() {
     const failures = new Set();
     mkdirSync(OUT, { recursive: true });
@@ -327,6 +471,10 @@ async function main() {
         for (const width of FORM_WIDTHS) await checkFormLabels(chrome, width, failures);
         await checkForm(chrome, failures);
         await checkMotion(chrome, failures);
+        for (const width of PRINT_WIDTHS) await checkHash(chrome, width, failures);
+        for (const width of PRINT_WIDTHS) await checkFocusRing(chrome, width, failures);
+        await checkCarouselKeys(chrome, failures);
+        await checkLargeFont(chrome, failures);
     } finally {
         await chrome?.close();
         await preview?.close();
@@ -336,7 +484,9 @@ async function main() {
         process.exitCode = 1;
         return;
     }
-    console.log(`qa: ok. Prints em qa/saida (${PRINT_WIDTHS.join(', ')}); scrollWidth conferido também em ${SCROLL_WIDTHS.join(', ')}; formulário conferido vazio, inválido, enviando e enviado; rótulo e erro sem sobreposição em ${FORM_WIDTHS.join(', ')}; entradas conferidas com rolagem, com movimento reduzido e sem IntersectionObserver.`);
+    console.log(
+        `qa: ok. Prints em qa/saida (${PRINT_WIDTHS.join(', ')}); scrollWidth conferido também em ${SCROLL_WIDTHS.join(', ')}; formulário conferido vazio, inválido, enviando e enviado; rótulo e erro sem sobreposição em ${FORM_WIDTHS.join(', ')}; endereço com #secao, anel de foco, setas dos carrosséis e fonte de 32 px conferidos; entradas conferidas com rolagem, com movimento reduzido e sem IntersectionObserver.`,
+    );
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) await main();

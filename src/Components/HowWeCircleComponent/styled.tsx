@@ -63,7 +63,7 @@ export const TitleNumber = styled.div`
     border-radius: 50%;
     background: linear-gradient(to right, var(--lilas-escuro), var(--lilas-claro)) padding-box;
     color: var(--fundo);
-    font-size: 5rem;
+    font-size: 80px;
     font-weight: bold;
 `;
 

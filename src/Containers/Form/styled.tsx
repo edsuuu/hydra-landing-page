@@ -68,7 +68,7 @@ export const FormsContactGroup = styled.div`
     textarea {
         display: block;
         width: 100%;
-        height: 50px;
+        height: 3.125rem;
         padding: 0 25px;
         border: 3px solid var(--texto);
         border-radius: var(--raio-cartao);
@@ -104,14 +104,14 @@ export const FormsContactGroup = styled.div`
 
     textarea {
         height: 270px;
-        padding: 14px 25px;
+        padding: 0.875rem 25px;
         line-height: 1.6;
         resize: none;
     }
 
     label {
         position: absolute;
-        top: 15px;
+        top: 0.9375rem;
         left: 28px;
         transform-origin: left top;
         pointer-events: none;
@@ -122,13 +122,13 @@ export const FormsContactGroup = styled.div`
 
     :focus ~ label,
     :not(:placeholder-shown) ~ label {
-        translate: 0 -38px;
+        translate: 0 -2.375rem;
         scale: 0.8125;
     }
 
     span {
         position: absolute;
-        top: -23px;
+        top: -1.4375rem;
         right: 20px;
         color: var(--erro);
         font-size: 0.8125rem;
@@ -137,6 +137,28 @@ export const FormsContactGroup = styled.div`
 
     :user-invalid ~ span {
         visibility: visible;
+    }
+
+    /* sem largura para rótulo e erro lado a lado: um em cima e o outro embaixo do campo */
+    ${media.narrow} {
+        display: flex;
+        flex-direction: column;
+
+        /* o anel cobriria também o rótulo */
+        &::after {
+            display: none;
+        }
+
+        && label {
+            position: static;
+            order: -1;
+            translate: none;
+            scale: none;
+        }
+
+        span {
+            position: static;
+        }
     }
 `;
 
@@ -147,7 +169,7 @@ export const ButtonContainer = styled.div`
     gap: 1rem;
 
     button {
-        width: 220px;
+        width: 13.75rem;
     }
 
     p {

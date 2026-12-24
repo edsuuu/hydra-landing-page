@@ -1,6 +1,7 @@
 import React from 'react';
 import styled from 'styled-components';
 
+import { media } from '../../styles/media';
 import { ButtonProps } from '../../utils/interfaces';
 
 const ButtonComponent = styled.button<{ $primary: boolean }>`
@@ -8,7 +9,7 @@ const ButtonComponent = styled.button<{ $primary: boolean }>`
     isolation: isolate;
     overflow: hidden;
     display: inline-block;
-    width: 160px;
+    width: 10rem;
     max-width: 100%;
     padding: 1rem;
     border: ${(props) => (props.$primary ? '0.2rem solid var(--texto)' : 'none')};
@@ -50,7 +51,7 @@ const ButtonComponent = styled.button<{ $primary: boolean }>`
         transition: opacity 500ms ease-out;
     }
 
-    &:hover:not(:disabled) {
+    &:hover:not([aria-disabled='true']) {
         background-position: 100% 0;
         color: var(--tinta-botao);
 
@@ -59,7 +60,7 @@ const ButtonComponent = styled.button<{ $primary: boolean }>`
         }
     }
 
-    &:active:not(:disabled) {
+    &:active:not([aria-disabled='true']) {
         scale: 0.96;
         transition-duration: 80ms;
 
@@ -69,9 +70,16 @@ const ButtonComponent = styled.button<{ $primary: boolean }>`
         }
     }
 
-    &:disabled {
+    &[aria-disabled='true'] {
         opacity: 0.5;
         cursor: not-allowed;
+    }
+
+    /* vence a largura que cada seção dá ao botão */
+    ${media.narrow} {
+        &&& {
+            width: auto;
+        }
     }
 `;
 
@@ -85,7 +93,7 @@ const Button: React.FC<ButtonProps> = ({ text, primary, href, onClick, disabled 
     }
 
     return (
-        <ButtonComponent $primary={primary} onClick={onClick} disabled={disabled}>
+        <ButtonComponent $primary={primary} onClick={onClick} aria-disabled={disabled}>
             {text}
         </ButtonComponent>
     );

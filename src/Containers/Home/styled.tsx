@@ -142,6 +142,7 @@ export const IntroductionContactHome = styled.div`
     }
 
     ${media.tablet} {
+        --ordem: 0;
         margin-top: 2rem;
         border-radius: 3rem;
     }

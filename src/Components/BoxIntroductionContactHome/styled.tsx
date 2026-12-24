@@ -2,28 +2,30 @@ import styled from 'styled-components';
 
 export const Container = styled.div`
     display: flex;
-    flex: 1;
-    flex-direction: row;
     align-items: center;
     justify-content: center;
-    padding: 10px;
-    border-radius: 4rem;
     gap: 0.5rem;
-    font-family: 'Montserrat', sans-serif;
-    color: #ffffff;
-    h1 {
+    height: 100%;
+    min-height: 117px;
+    padding: 10px;
+    color: var(--texto);
+
+    img {
+        flex-shrink: 0;
+    }
+
+    div {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    h2 {
         margin: 10px;
         font-size: 1.4rem;
     }
+
     p {
         margin: 10px;
         font-size: 1rem;
-    }
-    img {
-        width: 50px;
-        height: 54px;
-    }
-
-    @media (max-width: 500px) {
     }
 `;

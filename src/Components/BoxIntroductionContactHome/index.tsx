@@ -1,14 +1,12 @@
 import { BoxIntroductionContactHomeProps } from '../../utils/interfaces';
 import { Container } from './styled';
 
-const BoxIntroductionContactHome: React.FC<BoxIntroductionContactHomeProps> = ({ icon, altIcon, title, text }) => {
+const BoxIntroductionContactHome = ({ icon, title, text }: BoxIntroductionContactHomeProps) => {
     return (
         <Container>
+            <img src={icon} alt="" width={50} height={54} />
             <div>
-                <img src={icon} alt={altIcon} />
-            </div>
-            <div>
-                <h1>{title}</h1>
+                <h2>{title}</h2>
                 <p>{text}</p>
             </div>
         </Container>
@@ -16,5 +14,3 @@ const BoxIntroductionContactHome: React.FC<BoxIntroductionContactHomeProps> = ({
 };
 
 export default BoxIntroductionContactHome;
-
-BoxIntroductionContactHome.propTypes;

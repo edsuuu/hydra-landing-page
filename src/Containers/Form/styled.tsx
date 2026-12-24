@@ -1,137 +1,205 @@
-import styled from 'styled-components';
+import styled, { keyframes } from 'styled-components';
+import { gradientBorder } from '../../styles/gradientBorder';
+import { media } from '../../styles/media';
 
-export const FormMainContact = styled.div`
-    margin: 3rem auto;
-    /* max-width: 1200px; */
-    width: 100%;
-    background: radial-gradient(circle, #3c3758, #211e2e);
-    padding: 4rem 5rem;
-    border-radius: 40px;
-
-    @media (max-width: 768px) {
-        padding: 4rem 2rem;
-
+const spin = keyframes`
+    to {
+        rotate: 1turn;
     }
 `;
-export const TitleFormContact = styled.div`
-    padding: 10px;
-    margin-bottom: 20px;
-    color: white;
 
-    h1 {
-        font-size: 2.2rem;
+const pop = keyframes`
+    from {
+        opacity: 0;
+        scale: 0.6;
+    }
+`;
+
+export const FormMainContact = styled.div`
+    padding: clamp(2.5rem, 5vw, 4rem) clamp(1.25rem, 5.5vw, 5rem);
+    border-radius: var(--raio-painel);
+    background: radial-gradient(circle, var(--superficie-centro), var(--superficie-borda));
+`;
+
+export const TitleFormContact = styled.div`
+    margin-bottom: 2.5rem;
+
+    h2 {
+        font-size: clamp(1.6rem, 1rem + 1.7vw, 2.2rem);
     }
 
     p {
+        margin-top: 0.25rem;
         font-size: 1.1rem;
+        line-height: 1.6;
     }
 `;
 
 export const FormContact = styled.form`
-    display: flex;
-    flex-direction: column;
-`;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem 20px;
 
-export const InputGroup = styled.div`
-    display: flex;
-    justify-content: space-between;
-    flex-direction: row;
-    gap: 20px;
+    /* assunto, mensagem e envio ocupam a linha toda */
+    > :nth-child(n + 5) {
+        grid-column: 1 / -1;
+    }
 
-    @media (max-width: 540px) {
-        flex-wrap: wrap;
-        gap: 0px;
+    ${media.mobile} {
+        grid-template-columns: minmax(0, 1fr);
     }
 `;
 
+/* o rótulo e o erro ficam no vão acima do campo: não precisam de fundo próprio sobre o degradê */
 export const FormsContactGroup = styled.div`
-    width: 100%;
     position: relative;
-    margin-bottom: 20px;
+    border-radius: var(--raio-cartao);
 
-    input {
-        font-size: 1.1rem;
-        display: flex;
-        flex: 1 1 100%;
+    &::after {
+        --anel: 3px;
+        ${gradientBorder}
+    }
+
+    &:focus-within:not(:has(:user-invalid))::after {
+        opacity: 1;
+    }
+
+    input,
+    textarea {
+        display: block;
         width: 100%;
-        height: 50px;
-        padding: 15px 20px;
+        height: 3.125rem;
+        padding: 0 25px;
+        border: 3px solid var(--texto);
+        border-radius: var(--raio-cartao);
         background: transparent;
-        color: white;
-        border: 3px solid #ffffff;
-        border-radius: 2rem;
-        box-sizing: border-box;
+        color: var(--texto);
+        font-size: 1.05rem;
+        transition:
+            background-color var(--rapido),
+            border-color var(--rapido),
+            box-shadow var(--calmo);
+
+        &:hover {
+            background: var(--realce);
+        }
 
         &:focus {
-            outline: none;
-            ~ label {
-                top: -10px;
-                font-size: 13px;
-                background: #211e2e;
-            }
+            box-shadow: 0 0 26px rgb(var(--luz-violeta) / 0.7);
         }
 
-        &:not(:placeholder-shown) ~ label {
-            top: -8px;
-            font-size: 13px;
-            background-color: #211e2e;
-
+        &:not(:placeholder-shown) {
+            border-color: var(--lilas-claro);
         }
-    }
 
-    label {
-        color: #ffffff;
-        font-size: 1rem;
-        position: absolute;
-        pointer-events: none;
-        left: 25px;
-        top: 15px;
-        padding: 0 5px;
-        border-radius: 5px;
-        transition: 0.2s ease all;
-        -moz-transition: 0.2s ease all;
-        -webkit-transition: 0.2s ease all;
+        &:autofill {
+            box-shadow: inset 0 0 0 100px var(--superficie-centro);
+            -webkit-text-fill-color: var(--texto);
+        }
+
+        &:user-invalid {
+            border-color: var(--erro);
+        }
     }
 
     textarea {
-        font-size: 1.05rem;
-        width: 100%;
-        display: flex;
-        flex: 1 1 100%;
         height: 270px;
-        padding: 20px;
-        background: transparent;
-        border: 4px solid #ffffff;
-        border-radius: 2rem;
-        box-sizing: border-box;
+        padding: 0.875rem 25px;
+        line-height: 1.6;
         resize: none;
-        color: white;
+    }
 
-        &:focus {
-            outline: none;
-            ~ label {
-                top: -8px;
-                font-size: 13px;
-                background-color: #211e2e;
-            }
+    label {
+        position: absolute;
+        top: 0.9375rem;
+        left: 28px;
+        transform-origin: left top;
+        pointer-events: none;
+        transition:
+            translate var(--rapido),
+            scale var(--rapido);
+    }
+
+    :focus ~ label,
+    :not(:placeholder-shown) ~ label {
+        translate: 0 -2.375rem;
+        scale: 0.8125;
+    }
+
+    span {
+        position: absolute;
+        top: -1.4375rem;
+        right: 20px;
+        color: var(--erro);
+        font-size: 0.8125rem;
+        visibility: hidden;
+    }
+
+    :user-invalid ~ span {
+        visibility: visible;
+    }
+
+    /* sem largura para rótulo e erro lado a lado: um em cima e o outro embaixo do campo */
+    ${media.narrow} {
+        display: flex;
+        flex-direction: column;
+
+        /* o anel cobriria também o rótulo */
+        &::after {
+            display: none;
         }
 
-        &:not(:placeholder-shown) ~ label {
-            top: -8px;
-            font-size: 13px;
-            background-color: #211e2e;
+        && label {
+            position: static;
+            order: -1;
+            translate: none;
+            scale: none;
+        }
+
+        span {
+            position: static;
         }
     }
 `;
 
-export const MensageAndButton = styled.div`
+export const ButtonContainer = styled.div`
     display: flex;
     flex-direction: column;
-    gap: 5px;
-`;
+    align-items: center;
+    gap: 1rem;
 
-export const ButtonContainer = styled.div`
-    width: 100%;
-    display: flex;
-    justify-content: center;
+    button {
+        width: 13.75rem;
+    }
+
+    p {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 0.75rem;
+        min-height: 3.2rem;
+        padding: 0.8rem 1.5rem;
+        border-radius: var(--raio-cartao);
+        line-height: 1.6;
+        text-align: center;
+    }
+
+    [data-status='sent'] {
+        background: linear-gradient(100deg, rgb(var(--luz-lilas) / 0.45), rgb(var(--luz-violeta) / 0.45));
+        animation: surgir var(--entrada);
+    }
+
+    svg {
+        flex-shrink: 0;
+        color: var(--lilas-claro);
+        font-size: 1.5rem;
+    }
+
+    [data-status='sending'] svg {
+        animation: ${spin} 900ms linear infinite;
+    }
+
+    [data-status='sent'] svg {
+        animation: ${pop} 500ms cubic-bezier(0.34, 1.4, 0.64, 1) 200ms backwards;
+    }
 `;

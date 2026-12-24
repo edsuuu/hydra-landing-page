@@ -4,27 +4,20 @@ import { Container, TitleNumber, SubText } from './styled';
 
 type CombineProps = CoverProps & CardProps;
 
-const HowWeCircleComponent: React.FC<CombineProps> = ({ title, textOne, textTwo, url, alt }) => {
+const HowWeCircleComponent = ({ title, textOne, textTwo, url, alt }: CombineProps) => {
     return (
         <Container>
-            <TitleNumber>
-                <div>
-                    <h1>{title}</h1>
-                </div>
-            </TitleNumber>
-            <SubText>
-                <div>
-                    <CoverImage url={url} alt={alt} />
-                </div>
-                <div>
-                    <h3>{textOne}</h3>
-                    <h3>{textTwo}</h3>
-                </div>
+            <TitleNumber>{title}</TitleNumber>
+            <SubText data-entra>
+                <CoverImage url={url} alt={alt} width={33} height={27} loading="lazy" />
+                <h3>
+                    {textOne}
+                    <br />
+                    {textTwo}
+                </h3>
             </SubText>
         </Container>
     );
 };
 
 export default HowWeCircleComponent;
-
-HowWeCircleComponent.propTypes;

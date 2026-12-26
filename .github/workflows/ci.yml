@@ -1,0 +1,35 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      # A primeira abertura do Chrome na máquina nova é lenta; aqui ela também mostra o erro, se houver.
+      - run: time timeout 90 google-chrome --headless=new --disable-gpu --no-first-run --dump-dom about:blank
+      # Fotografa e confere as telas em oito larguras, com o Chrome da própria máquina.
+      - run: npm run qa
+        env:
+          CHROME: /usr/bin/google-chrome
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: telas
+          path: qa/saida
+          if-no-files-found: ignore

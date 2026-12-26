@@ -21,6 +21,8 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
+      # A primeira abertura do Chrome na máquina nova é lenta; aqui ela também mostra o erro, se houver.
+      - run: time timeout 90 google-chrome --headless=new --disable-gpu --no-first-run --dump-dom about:blank
       # Fotografa e confere as telas em oito larguras, com o Chrome da própria máquina.
       - run: npm run qa
         env:
